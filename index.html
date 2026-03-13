@@ -1,0 +1,3534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Révisions — Modèles Stochastiques MBF3</title>
+<script>
+MathJax = {
+  svg: {
+    fontCache: 'global',
+    scale: 1
+  },
+  tex: {
+    inlineMath: [['\\(', '\\)']],
+    displayMath: [['\\[', '\\]']],
+    processEscapes: true,
+    packages: {'[+]': ['ams', 'boldsymbol', 'newcommand']}
+  },
+  options: {
+    skipHtmlTags: ['script','noscript','style','textarea','pre']
+  }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1412;
+    --paper: #f5f0e8;
+    --cream: #ede7d5;
+    --rust: #b5441a;
+    --rust-light: #d4612e;
+    --gold: #c49a2a;
+    --sage: #4a6741;
+    --blue-dark: #1e3a5f;
+    --blue: #2d5986;
+    --rule: #c8b89a;
+    --shadow: rgba(26,20,18,0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: 17px;
+    line-height: 1.75;
+    min-height: 100vh;
+  }
+
+  /* Texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  .site-header {
+    background: var(--blue-dark);
+    color: var(--paper);
+    padding: 3rem 2rem 2.5rem;
+    text-align: center;
+    position: relative;
+    border-bottom: 4px solid var(--gold);
+  }
+  .site-header::after {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 2px;
+    background: var(--gold);
+    margin: 1rem auto 0;
+  }
+  .site-header .label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+  }
+  .site-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .site-header p {
+    font-style: italic;
+    opacity: 0.75;
+    margin-top: 0.5rem;
+    font-size: 1rem;
+  }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+    background: var(--blue-dark);
+    border-bottom: 3px solid var(--gold);
+    overflow-x: auto;
+    padding: 0 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-tab {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.6);
+    padding: 0.9rem 1.4rem;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -3px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: var(--paper); }
+  .nav-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+    background: rgba(196,154,42,0.1);
+  }
+
+  /* MAIN LAYOUT */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* EXAM SECTION */
+  .exam-section { display: none; }
+  .exam-section.active { display: block; }
+
+  .exam-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--blue-dark);
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--rule);
+    margin-bottom: 2rem;
+  }
+  .exam-title span {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    color: var(--rust);
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  /* EXERCISE CARD */
+  .exercise {
+    background: white;
+    border-radius: 2px;
+    box-shadow: 0 2px 12px var(--shadow);
+    margin-bottom: 2rem;
+    overflow: hidden;
+    border-left: 4px solid var(--blue);
+  }
+  .exercise.solved { border-left-color: var(--sage); }
+
+  .exercise-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    cursor: pointer;
+    background: var(--cream);
+    user-select: none;
+    border-bottom: 1px solid var(--rule);
+  }
+  .exercise-header:hover { background: #e8e0ce; }
+
+  .ex-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--blue);
+    line-height: 1;
+    min-width: 2rem;
+  }
+  .exercise.solved .ex-number { color: var(--sage); }
+
+  .ex-meta { flex: 1; }
+  .ex-meta h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .ex-meta .ex-info {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--rust);
+    letter-spacing: 0.05em;
+  }
+
+  .toggle-icon {
+    font-size: 1.2rem;
+    color: var(--blue);
+    transition: transform 0.3s;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .exercise.open .toggle-icon { transform: rotate(180deg); }
+
+  .exercise-body {
+    display: none;
+    padding: 0;
+  }
+  .exercise.open .exercise-body { display: block; }
+
+  /* QUESTION + ANSWER BLOCKS */
+  .qa-block {
+    border-bottom: 1px solid var(--cream);
+  }
+  .qa-block:last-child { border-bottom: none; }
+
+  .question-block {
+    background: #faf7f2;
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .question-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 0.4rem;
+  }
+  .question-text {
+    font-size: 0.95rem;
+    color: var(--ink);
+    font-style: italic;
+  }
+
+  .answer-block {
+    padding: 1.4rem 1.5rem 1.6rem;
+    background: white;
+  }
+
+  /* SHOW/HIDE ANSWER */
+  .answer-toggle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: none;
+    border: 1.5px solid var(--blue);
+    color: var(--blue);
+    padding: 0.4rem 0.9rem;
+    border-radius: 2px;
+    cursor: pointer;
+    margin-bottom: 1rem;
+    transition: all 0.2s;
+  }
+  .answer-toggle:hover {
+    background: var(--blue);
+    color: white;
+  }
+  .answer-toggle.revealed {
+    border-color: var(--sage);
+    color: var(--sage);
+  }
+  .answer-toggle.revealed:hover {
+    background: var(--sage);
+    color: white;
+  }
+
+  .answer-content { display: none; }
+  .answer-content.visible { display: block; }
+
+  /* MATH CONTENT */
+  .math-block {
+    background: var(--cream);
+    border-left: 3px solid var(--gold);
+    padding: 1rem 1.2rem;
+    margin: 0.8rem 0;
+    border-radius: 0 2px 2px 0;
+    overflow-x: auto;
+  }
+  .result-box {
+    background: #eef4e8;
+    border: 2px solid var(--sage);
+    padding: 0.8rem 1.2rem;
+    margin: 0.8rem 0;
+    border-radius: 2px;
+    overflow-x: auto;
+  }
+  .result-box::before {
+    content: 'Résultat';
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sage);
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  .step {
+    margin: 0.6rem 0;
+    padding-left: 1rem;
+    border-left: 2px solid var(--rule);
+  }
+  .step-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.2rem;
+  }
+
+  p { margin: 0.5rem 0; }
+  strong { color: var(--blue-dark); }
+  .formula-card strong { color: var(--paper); }
+
+  /* FORMULA SHEET */
+  .formula-sheet {
+    background: var(--blue-dark);
+    color: var(--paper);
+    border-radius: 2px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 20px var(--shadow);
+  }
+  .formula-sheet h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    color: var(--gold);
+    border-bottom: 1px solid rgba(196,154,42,0.4);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1.2rem;
+  }
+  .formula-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+  }
+  .formula-card {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(196,154,42,0.3);
+    border-radius: 2px;
+    padding: 1rem;
+  }
+  .formula-card h4 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+  .formula-card .MathJax { color: var(--paper); }
+
+  /* SCORE BAR */
+  .progress-bar-wrap {
+    background: var(--cream);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .progress-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: var(--rust);
+    white-space: nowrap;
+  }
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: var(--rule);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--sage);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--sage);
+    white-space: nowrap;
+  }
+
+  /* CHAPTER SUB-NAV */
+  .chapter-subnav {
+    background: #162f4e;
+    border-bottom: 2px solid rgba(196,154,42,0.3);
+    display: none;
+    overflow-x: auto;
+    padding: 0 1rem;
+  }
+  .chapter-subnav.visible { display: flex; }
+  .chapter-tab {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: rgba(245,240,232,0.55);
+    padding: 0.65rem 1.1rem;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .chapter-tab:hover { color: var(--paper); }
+  .chapter-tab.active {
+    color: #f0c040;
+    border-bottom-color: #f0c040;
+  }
+
+  /* CHAPTER PANELS */
+  .chapter-panel { display: none; }
+  .chapter-panel.active { display: block; }
+
+  /* DIFFICULTY BADGE */
+  .diff-badge {
+    display: inline-block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border-radius: 2px;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+  .diff-easy { background: #e8f5e2; color: var(--sage); }
+  .diff-med   { background: #fff3cd; color: #9a6800; }
+  .diff-hard  { background: #fde8e0; color: var(--rust); }
+
+  /* CHAPTER INTRO BOX */
+  .chapter-intro {
+    background: linear-gradient(135deg, var(--blue-dark), #2d5986);
+    color: var(--paper);
+    border-radius: 2px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 2rem;
+  }
+  .chapter-intro h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--gold);
+    margin-bottom: 0.5rem;
+  }
+  .chapter-intro p { font-size: 0.9rem; opacity: 0.85; margin: 0.3rem 0; }
+  .chapter-intro .key-concepts {
+    display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.8rem;
+  }
+  .concept-chip {
+    background: rgba(196,154,42,0.2);
+    border: 1px solid rgba(196,154,42,0.4);
+    border-radius: 20px;
+    padding: 0.2rem 0.7rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    color: #f0c040;
+  }
+
+  /* ── TABLE NORMALE ── */
+  .table-explainer {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    background: var(--blue-dark);
+    color: var(--paper);
+    border-radius: 2px;
+    padding: 1.4rem 2rem;
+    margin-bottom: 2rem;
+  }
+  .table-explainer-visual { flex-shrink: 0; }
+  .table-explainer-text p { font-size: 0.95rem; margin: 0.3rem 0; }
+  .table-examples {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: #f0c040;
+    margin-top: 0.5rem !important;
+  }
+  .quick-vals {
+    display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.7rem;
+  }
+  .qv {
+    background: rgba(196,154,42,0.2);
+    border: 1px solid rgba(196,154,42,0.35);
+    border-radius: 3px;
+    padding: 0.2rem 0.6rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--paper);
+  }
+  .qv strong { color: #f0c040; }
+
+  .normal-table-wrap {
+    overflow-x: auto;
+    border-radius: 2px;
+    box-shadow: 0 2px 12px var(--shadow);
+    margin-bottom: 1.5rem;
+  }
+  .normal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    background: white;
+  }
+  .normal-table thead tr {
+    background: var(--blue-dark);
+    color: var(--gold);
+  }
+  .normal-table th {
+    padding: 0.6rem 0.55rem;
+    text-align: center;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    border: none;
+  }
+  .normal-table th.row-header {
+    background: #162f4e;
+    color: var(--paper);
+    min-width: 3rem;
+  }
+  .normal-table td {
+    padding: 0.45rem 0.55rem;
+    text-align: center;
+    border: 1px solid #e8e2d6;
+    color: var(--ink);
+    transition: background 0.15s;
+    cursor: default;
+  }
+  .normal-table td.row-header {
+    background: var(--cream);
+    color: var(--blue-dark);
+    font-weight: 600;
+    border-color: #c8b89a;
+  }
+  .normal-table tbody tr:hover td:not(.row-header) {
+    background: #eef3fa;
+  }
+  .normal-table tbody tr:nth-child(even) td:not(.row-header) {
+    background: #faf7f2;
+  }
+  .normal-table tbody tr:nth-child(even):hover td:not(.row-header) {
+    background: #eef3fa;
+  }
+  .normal-table td.highlight {
+    background: #fff3cd !important;
+    color: #7a5000;
+    font-weight: 700;
+    border-color: #c49a2a;
+  }
+  .normal-table td.highlight-hover {
+    background: #fde8e0 !important;
+    color: var(--rust);
+    font-weight: 700;
+  }
+
+  /* LOOKUP TOOL */
+  .lookup-box {
+    background: white;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 12px var(--shadow);
+    margin-top: 2rem;
+  }
+  .lookup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  @media (max-width: 600px) { .lookup-grid { grid-template-columns: 1fr; } }
+  .lookup-card {
+    background: var(--cream);
+    border-radius: 2px;
+    padding: 1.2rem;
+    border-left: 3px solid var(--blue);
+  }
+  .lookup-label {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin-bottom: 0.7rem;
+  }
+  .lookup-row { display: flex; gap: 0.5rem; }
+  .lookup-input {
+    flex: 1;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.9rem;
+    padding: 0.5rem 0.8rem;
+    border: 1.5px solid var(--rule);
+    border-radius: 2px;
+    background: white;
+    color: var(--ink);
+    outline: none;
+  }
+  .lookup-input:focus { border-color: var(--blue); }
+  .lookup-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    background: var(--blue-dark);
+    color: var(--gold);
+    border: none;
+    border-radius: 2px;
+    padding: 0.5rem 0.9rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+  }
+  .lookup-btn:hover { background: var(--blue); }
+  .lookup-result {
+    margin-top: 0.8rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.88rem;
+    color: var(--blue-dark);
+    min-height: 1.5rem;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="label">MBF 3 — M2 TFB · Amélie Sicart</div>
+  <h1>Modèles Stochastiques</h1>
+  <p>Fiches de révision · Partiels 2019 &amp; 2020 · Corrections complètes</p>
+</header>
+
+<nav class="nav-tabs">
+  <button class="nav-tab active" onclick="showExam('formulaire')">📐 Formulaire</button>
+  <button class="nav-tab" onclick="showExam('exercours')">📖 Exercices de cours</button>
+  <button class="nav-tab" onclick="showExam('exam2019')">Partiel 2019</button>
+  <button class="nav-tab" onclick="showExam('exam2020')">Partiel 2020</button>
+  <button class="nav-tab" onclick="showExam('tablenormale')">🔢 Table 𝒩(0,1)</button>
+</nav>
+
+<div class="chapter-subnav" id="chapterSubnav">
+  <button class="chapter-tab active" onclick="showChapter('ch0')">Ch.0 — Rappels</button>
+  <button class="chapter-tab" onclick="showChapter('ch1')">Ch.1 — Mvt brownien</button>
+  <button class="chapter-tab" onclick="showChapter('ch2')">Ch.2 — Lemme d'Itô</button>
+  <button class="chapter-tab" onclick="showChapter('ch3')">Ch.3 — EDP Black-Scholes</button>
+  <button class="chapter-tab" onclick="showChapter('ch4')">Ch.4 — Lettres grecques</button>
+</div>
+
+<div class="container">
+
+<!-- ══════════════════ FORMULAIRE ══════════════════ -->
+<div id="formulaire" class="exam-section active">
+  <div class="exam-title">
+    <span>AIDE-MÉMOIRE</span>
+    Formulaire — Modèles Stochastiques
+  </div>
+
+  <div class="formula-sheet">
+    <h2>Processus fondamentaux</h2>
+    <div class="formula-grid">
+      <div class="formula-card">
+        <h4>MBS (Wiener standard)</h4>
+        \( dW_t \sim \mathcal{N}(0, \sqrt{dt}) \), \( W_0 = 0 \), incréments indépendants
+      </div>
+      <div class="formula-card">
+        <h4>MBG (Brownien généralisé)</h4>
+        \( dX_t = a\,dt + b\,dW_t \)<br>
+        \( \Rightarrow X_t = X_0 + at + bW_t \sim \mathcal{N}(X_0+at,\; b\sqrt{t}) \)
+      </div>
+      <div class="formula-card">
+        <h4>MBG Géométrique (Black-Scholes)</h4>
+        \( dS_t = \mu S_t\,dt + \sigma S_t\,dW_t \)
+      </div>
+      <div class="formula-card">
+        <h4>Loi log-normale</h4>
+        \( \ln S_T \sim \mathcal{N}\!\left(\ln S_0 + \left(\mu - \dfrac{\sigma^2}{2}\right)T,\; \sigma\sqrt{T}\right) \)
+      </div>
+    </div>
+  </div>
+
+  <div class="formula-sheet">
+    <h2>Lemme d'Itô</h2>
+    <p>Pour \(Y_t = f(t, X_t)\) avec \(dX_t = A\,dt + B\,dW_t\) :</p>
+    <div style="margin-top:0.8rem;">
+    \[
+    dY_t = \left(\frac{\partial f}{\partial t} + A\frac{\partial f}{\partial X_t} + \frac{1}{2}B^2\frac{\partial^2 f}{\partial X_t^2}\right)dt + \left(B\frac{\partial f}{\partial X_t}\right)dW_t
+    \]
+    </div>
+    <p style="margin-top:1rem;">Pour un <strong>MBG géométrique</strong> \(dX_t = \mu X_t\,dt + \sigma X_t\,dW_t\) :</p>
+    <div style="margin-top:0.5rem;">
+    \[ A = \mu X_t \qquad B = \sigma X_t \]
+    </div>
+  </div>
+
+  <div class="formula-sheet">
+    <h2>Black-Scholes</h2>
+    <div class="formula-grid">
+      <div class="formula-card">
+        <h4>Call européen</h4>
+        \( c_t = S_t N(d_1) - Ke^{-r(T-t)}N(d_2) \)
+      </div>
+      <div class="formula-card">
+        <h4>Put européen</h4>
+        \( p_t = Ke^{-r(T-t)}N(-d_2) - S_t N(-d_1) \)
+      </div>
+      <div class="formula-card">
+        <h4>\(d_1\) et \(d_2\)</h4>
+        \( d_1 = \dfrac{\ln(S_t/K) + (r + \sigma^2/2)(T-t)}{\sigma\sqrt{T-t}} \)<br><br>
+        \( d_2 = d_1 - \sigma\sqrt{T-t} \)
+      </div>
+      <div class="formula-card">
+        <h4>EDP de Black-Scholes</h4>
+        \[ rf = \frac{\partial f}{\partial t} + rS_t\frac{\partial f}{\partial S_t} + \frac{1}{2}\sigma^2 S_t^2 \frac{\partial^2 f}{\partial S_t^2} \]
+        <span style="color:var(--gold); font-family:'IBM Plex Mono',monospace; font-size:0.75rem;">VÉRIFIÉE SI ET SEULEMENT SI</span><br>
+        \(f\) est suffisamment régulière (\(\mathcal{C}^{1,2}\)) et correspond à un produit dérivé dont le sous-jacent suit \(dS_t = \mu S_t\,dt + \sigma S_t\,dW_t\).<br><br>
+        <span style="color:var(--gold); font-family:'IBM Plex Mono',monospace; font-size:0.75rem;">EXEMPLES VÉRIFIANT L'EDP</span><br>
+        \(f = S_t\) · \(f = Ke^{-r(T-t)}\) · \(f = S_t - Ke^{-r(T-t)}\) (forward) · \(f = S_t^n\) pour \(n=1\) ou \(n=-2r/\sigma^2\)<br><br>
+        <span style="color:var(--gold); font-family:'IBM Plex Mono',monospace; font-size:0.75rem;">EXEMPLES NE VÉRIFIANT PAS</span><br>
+        \(f = \ln S_t\) · \(f = e^{S_t}\) · \(f = S_t^n\) pour \(n \ne 1\) et \(n \ne -2r/\sigma^2\)
+      </div>
+      <div class="formula-card">
+        <h4>Parité call-put</h4>
+        \( c_t - p_t = S_t - Ke^{-r(T-t)} \)
+      </div>
+      <div class="formula-card">
+        <h4>Avec dividendes</h4>
+        \( S_0' = S_0 - \sum_i D_i e^{-r t_i} \)<br>
+        puis utiliser \(S_0'\) à la place de \(S_0\) dans la formule B-S
+      </div>
+    </div>
+  </div>
+
+  <div class="formula-sheet">
+    <h2>Lettres grecques</h2>
+    <div class="formula-grid">
+      <div class="formula-card">
+        <h4>Delta \(\Delta\)</h4>
+        \( \Delta_{\text{call}} = N(d_1) \ge 0 \)<br>
+        \( \Delta_{\text{put}} = N(d_1) - 1 \le 0 \)<br><br>
+        Sensibilité de l'option au cours de \(S\). Portefeuille <em>delta-neutre</em> : \(\Delta_\Pi = 0\).
+      </div>
+      <div class="formula-card">
+        <h4>Gamma \(\Gamma\)</h4>
+        \[ \Gamma = \frac{N'(d_1)}{S_0\,\sigma\sqrt{T}} \]
+        Toujours \(\Gamma \ge 0\) (call et put). Vitesse de variation de \(\Delta\). On souhaite \(\Gamma \approx 0\).<br><br>
+        <span style="color:var(--gold); font-family:'IBM Plex Mono',monospace; font-size:0.75rem;">QU'EST-CE QUE \(N'(d_1)\) ?</span><br>
+        \(N'(x)\) est la <strong>densité de la loi normale standard</strong> \(\mathcal{N}(0,1)\), c'est-à-dire la dérivée de \(N(x) = \Phi(x)\) :
+        \[ N'(x) = \frac{1}{\sqrt{2\pi}}\,e^{-x^2/2} > 0 \]
+        C'est une valeur toujours <strong>positive</strong> (cloche de Gauss), ce qui garantit \(\Gamma > 0\). À ne pas confondre avec \(N(d_1)\) qui est une probabilité (aire sous la courbe).
+      </div>
+      <div class="formula-card">
+        <h4>Vega \(\mathcal{V}\)</h4>
+        \[ \mathcal{V} = S_0\,\sqrt{T}\,N'(d_1) \]
+        Toujours \(\mathcal{V} \ge 0\). Sensibilité à la volatilité \(\sigma\).<br>
+        \(\mathcal{V}_{\text{call}} = \mathcal{V}_{\text{put}}\) (même formule).
+      </div>
+      <div class="formula-card">
+        <h4>Thêta \(\Theta\)</h4>
+        \[ \Theta(\text{call}) = -\frac{S_0\,N'(d_1)\,\sigma}{2\sqrt{T}} - rKe^{-rT}N(d_2) \]
+        \[ \Theta(\text{put}) = -\frac{S_0\,N'(d_1)\,\sigma}{2\sqrt{T}} + rKe^{-rT}N(-d_2) \]
+        Généralement \(\Theta < 0\). En jours calendaires : diviser par 365.
+      </div>
+      <div class="formula-card">
+        <h4>Relation \(\Theta + S\,r\,\Delta + \frac{1}{2}\sigma^2 S^2\Gamma = r\Pi\)</h4>
+        Pour un portefeuille delta-neutre (\(\Delta=0\)) et gamma-neutre (\(\Gamma=0\)) :<br><br>
+        \( \Theta \approx r\Pi \)<br><br>
+        Le thêta peut être considéré comme un substitut de gamma.
+      </div>
+      <div class="formula-card">
+        <h4>\(N'(d_1)\) — densité normale</h4>
+        \[ N'(x) = \frac{1}{\sqrt{2\pi}}\,e^{-x^2/2} \]
+        C'est la <strong>dérivée de \(N(x)\)</strong>, soit la densité de la loi \(\mathcal{N}(0,1)\).<br><br>
+        \(N(x)\) = aire sous la courbe (probabilité) — valeur entre 0 et 1.<br>
+        \(N'(x)\) = hauteur de la courbe en \(x\) — toujours \(> 0\).<br><br>
+        Valeur maximale en \(x=0\) : \(N'(0) = \dfrac{1}{\sqrt{2\pi}} \approx 0{,}3989\).
+      </div>
+    </div>
+  </div>
+
+  <div class="formula-sheet">
+    <h2>Propriétés de la loi normale</h2>
+    <div class="formula-grid">
+      <div class="formula-card">
+        <h4>Symétrie</h4>
+        \( N(-x) = 1 - N(x) \)
+      </div>
+      <div class="formula-card">
+        <h4>Quantile 95%</h4>
+        \( P(Z \le 1{,}645) = 0{,}95 \)
+      </div>
+      <div class="formula-card">
+        <h4>Intervalle de confiance</h4>
+        Si \( X \sim \mathcal{N}(m, \sigma) \), l'IC à \((1-\alpha)\) est :<br><br>
+        \[ \text{IC}_{1-\alpha} = \left[m - u_{\alpha/2}\,\sigma \;;\; m + u_{\alpha/2}\,\sigma\right] \]
+        où \(u_{\alpha/2}\) est le quantile tel que \(P(Z \le u_{\alpha/2}) = 1 - \alpha/2\).<br><br>
+        <span style="color:var(--gold); font-family:'IBM Plex Mono',monospace; font-size:0.75rem;">VALEURS USUELLES</span><br>
+        IC 90% : \(u = 1{,}645\) &nbsp;·&nbsp; IC 95% : \(u = 1{,}96\) &nbsp;·&nbsp; IC 99% : \(u = 2{,}576\)<br><br>
+        <span style="color:var(--gold); font-family:'IBM Plex Mono',monospace; font-size:0.75rem;">EXEMPLE — IC 95% pour \(S_T \sim \mathcal{N}(m, \sigma)\)</span><br>
+        \( P(m - 1{,}96\,\sigma \le \ln S_T \le m + 1{,}96\,\sigma) = 0{,}95 \)<br>
+        \( \Rightarrow P(e^{m-1{,}96\sigma} \le S_T \le e^{m+1{,}96\sigma}) = 0{,}95 \)
+      </div>
+      <div class="formula-card">
+        <h4>Combinaison linéaire de normales indép.</h4>
+        \( X \sim \mathcal{N}(m_1, \sigma_1),\; Y \sim \mathcal{N}(m_2, \sigma_2) \)<br><br>
+        \( X+Y \sim \mathcal{N}(m_1+m_2,\; \sqrt{\sigma_1^2+\sigma_2^2}) \)<br><br>
+        \( aX + bY \sim \mathcal{N}(am_1+bm_2,\; \sqrt{a^2\sigma_1^2+b^2\sigma_2^2}) \)<br><br>
+        Ex : \( X + 2Y \sim \mathcal{N}(m_1+2m_2,\; \sqrt{\sigma_1^2+4\sigma_2^2}) \)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ PARTIEL 2019 ══════════════════ -->
+<div id="exam2019" class="exam-section">
+  <div class="exam-title">
+    <span>VENDREDI 20 DÉCEMBRE 2019 · 25 POINTS</span>
+    Examen de Modèles Stochastiques — 2019
+  </div>
+
+  <div class="progress-bar-wrap">
+    <span class="progress-label">Progression</span>
+    <div class="progress-track"><div class="progress-fill" id="prog2019"></div></div>
+    <span class="progress-count" id="count2019">0 / 15</span>
+  </div>
+
+  <!-- EX 1 -->
+  <div class="exercise" id="ex2019-1">
+    <div class="exercise-header" onclick="toggleEx('ex2019-1')">
+      <div class="ex-number">1</div>
+      <div class="ex-meta">
+        <h3>Loi log-normale &amp; intervalle de confiance</h3>
+        <div class="ex-info">~25 min · 6 pts · µ=17%, σ=24%, K=50€, S₀=47€</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <!-- Q1 -->
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1</div>
+          <div class="question-text">Quelle est la loi suivie par \(L_t = \ln S_t\) dans 2 ans (en fonction de \(S_0\)) ? <em>Indication : les deux chiffres à trouver sont 0,2824 et 0,3394.</em></div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>Dans Black-Scholes, \(S_t\) suit un MBG donc \(\ln S_t\) suit un MBG. Pour \(t = 2\) ans :</p>
+            <div class="step">
+              <div class="step-label">Calcul du drift</div>
+              \[ \mu - \frac{\sigma^2}{2} = 0{,}17 - \frac{(0{,}24)^2}{2} = 0{,}17 - 0{,}0288 = 0{,}1412 \]
+              Sur 2 ans : \(0{,}1412 \times 2 = 0{,}2824\)
+            </div>
+            <div class="step">
+              <div class="step-label">Écart-type</div>
+              \[ \sigma\sqrt{T} = 0{,}24\sqrt{2} \approx 0{,}3394 \]
+            </div>
+            <div class="result-box">
+              \[ \ln S_2 \sim \mathcal{N}\!\left(\ln S_0 + 0{,}2824\;;\; 0{,}3394\right) \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2</div>
+          <div class="question-text">Quelle doit être la cote initiale \(S_0\) pour que \(P(\text{call exercé}) < 5\%\) ? (call européen, \(K=50\), \(T=2\) ans)</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+              <p>Le call est exercé si \(S_2 \ge 50\), soit \(P(S_2 \ge 50) \le 5\%\), c'est-à-dire \(P(\ln S_2 \ge \ln 50) \le 0{,}05\).</p>
+              <div class="step">
+                <div class="step-label">Centrage-réduction</div>
+                On pose \(Z = \dfrac{\ln S_2 - (\ln S_0 + 0{,}2824)}{0{,}3394} \sim \mathcal{N}(0,1)\). On veut :
+                \[ P\!\left(Z \ge \frac{\ln 50 - \ln S_0 - 0{,}2824}{0{,}3394}\right) = 0{,}05 \]
+                Soit \(P\!\left(Z \le \frac{\ln 50 - \ln S_0 - 0{,}2824}{0{,}3394}\right) = 0{,}95\).
+              </div>
+              <div class="step">
+                <div class="step-label">Lecture de table</div>
+                \(P(Z \le 1{,}645) = 0{,}95\), donc :
+                \[ \frac{\ln 50 - \ln S_0 - 0{,}2824}{0{,}3394} = 1{,}645 \]
+                \[ \ln S_0 = \ln 50 - 0{,}2824 - 1{,}645 \times 0{,}3394 = 3{,}9120 - 0{,}2824 - 0{,}5583 = 3{,}0713 \]
+              </div>
+              <div class="result-box">
+                \[ S_0 = e^{3{,}0713} \approx 21{,}57 \text{ €} \]
+                La cote initiale doit être <strong>inférieure à 21,57 €</strong> pour que la probabilité d'exercice soit inférieure à 5%.
+              </div>
+            </div>
+        </div>
+      </div>
+
+      <!-- Q3a -->
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 3a — S₀ = 47 €</div>
+          <div class="question-text">Quelle est la probabilité que l'action dépasse 62 € dans 2 ans ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>\(\ln(47) \approx 3{,}8501\), donc \(\ln S_2 \sim \mathcal{N}(4{,}1325;\; 0{,}3394)\).</p>
+            \[ P(S_2 \ge 62) = P(\ln S_2 \ge \ln 62) = P\!\left(Z \ge \frac{4{,}1271 - 4{,}1325}{0{,}3394}\right) = P(Z \ge -0{,}0159) \]
+            Par symétrie : \(P(Z \ge -0{,}0159) = P(Z \le 0{,}0159) \approx 0{,}5064\)
+            <div class="result-box">
+              \[ P(S_2 \ge 62) \approx \mathbf{50{,}6\%} \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q3b -->
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 3b</div>
+          <div class="question-text">Donner A et B tels que \(P(A \le S_2 \le B) = 95\%\).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>On cherche un intervalle symétrique : \(P(-u \le Z \le u) = 0{,}95 \Rightarrow u = 1{,}96\).</p>
+            \[ \ln B = 1{,}96 \times 0{,}3394 + 4{,}1325 = 4{,}7977 \Rightarrow B = e^{4{,}7977} \approx 121{,}24  \]
+            \[ \ln A = -1{,}96 \times 0{,}3394 + 4{,}1325 = 3{,}4673 \Rightarrow A = e^{3{,}4673} \approx 32{,}05  \]
+            <div class="result-box">
+              \[ P(32{,}05 \le S_2 \le 121{,}24) = 95\% \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EX 2 -->
+  <div class="exercise" id="ex2019-2">
+    <div class="exercise-header" onclick="toggleEx('ex2019-2')">
+      <div class="ex-number">2</div>
+      <div class="ex-meta">
+        <h3>Produit dérivé \(D_t = \ln S_t\)</h3>
+        <div class="ex-info">~10 min · 2 pts</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question</div>
+          <div class="question-text">Est-il possible de proposer un produit dérivé dont la valeur à tout instant \(t\) serait \(D_t = \ln S_t\) ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>On pose \(f(x) = \ln x\), \(A = \mu S_t\), \(B = \sigma S_t\). Dérivées : \(f' = 1/x\), \(f'' = -1/x^2\).</p>
+            <div class="math-block">
+              \[ d(\ln S_t) = \left(A \cdot \frac{1}{S_t} + \frac{1}{2}B^2 \cdot \frac{-1}{S_t^2}\right)dt + B \cdot \frac{1}{S_t}\,dW_t \]
+              \[ = \left(\mu - \frac{\sigma^2}{2}\right)dt + \sigma\,dW_t \]
+            </div>
+            <p>C'est un <strong>MBG de drift</strong> \(\left(\mu - \dfrac{\sigma^2}{2}\right)\) et d'écart-type \(\sigma\). Pour vérifier que \(D_t = \ln S_t\) est un produit dérivé légitime, il faut vérifier l'EDP de B-S : \(rf = \dfrac{\partial f}{\partial t} + rS_t\dfrac{\partial f}{\partial S_t} + \dfrac{1}{2}\sigma^2 S_t^2\dfrac{\partial^2 f}{\partial S_t^2}\).</p>
+            <p>Avec \(f = \ln S_t\) : \(\dfrac{\partial f}{\partial t} = 0\), \(\dfrac{\partial f}{\partial S_t} = \dfrac{1}{S_t}\), \(\dfrac{\partial^2 f}{\partial S_t^2} = -\dfrac{1}{S_t^2}\).</p>
+            <p>Terme de droite : \(0 + rS_t \cdot \dfrac{1}{S_t} + \dfrac{1}{2}\sigma^2 S_t^2 \cdot \left(-\dfrac{1}{S_t^2}\right) = r - \dfrac{\sigma^2}{2}\).</p>
+            <p>Terme de gauche : \(rf = r\ln S_t\).</p>
+            <div class="result-box">
+              L'EDP donne \(r\ln S_t = r - \dfrac{\sigma^2}{2}\), ce qui n'est <strong>vrai qu'en un point particulier</strong> \(S_t = e^{1 - \sigma^2/(2r)}\). En général, \(D_t = \ln S_t\) <strong>ne satisfait pas l'EDP de B-S</strong> et n'est donc pas un produit dérivé viable dans ce cadre.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EX 3 -->
+  <div class="exercise" id="ex2019-3">
+    <div class="exercise-header" onclick="toggleEx('ex2019-3')">
+      <div class="ex-number">3</div>
+      <div class="ex-meta">
+        <h3>Put européen avec et sans dividendes</h3>
+        <div class="ex-info">~20 min · 5 pts · S₀=56€, K=55€, T=15 mois, r=2%, σ=21%</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <!-- Q1 -->
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1 — Sans dividendes</div>
+          <div class="question-text">Calculer la valeur du put européen.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>\(T = 15/12 = 1{,}25\) ans, \(S_0 = 56\), \(K = 55\), \(r = 0{,}02\), \(\sigma = 0{,}21\).</p>
+            <div class="step">
+              <div class="step-label">Calcul de d₁ et d₂</div>
+              \[ d_1 = \frac{\ln(56/55) + (0{,}02 + 0{,}0221)\times 1{,}25}{0{,}21\sqrt{1{,}25}} = \frac{0{,}0182 + 0{,}0526}{0{,}2348} = \frac{0{,}0708}{0{,}2348} \approx 0{,}3015 \]
+              \[ d_2 = 0{,}3015 - 0{,}2348 \approx 0{,}0667 \]
+            </div>
+            <div class="step">
+              <div class="step-label">Lecture de table</div>
+              \( N(d_1) = N(0{,}3015) \approx 0{,}6184 \),&nbsp; \( N(d_2) = N(0{,}0667) \approx 0{,}5266 \)<br>
+              \( N(-d_1) \approx 0{,}3816 \),&nbsp; \( N(-d_2) \approx 0{,}4734 \)
+            </div>
+            <div class="step">
+              <div class="step-label">Formule put</div>
+              \[ p_0 = Ke^{-rT}N(-d_2) - S_0 N(-d_1) \]
+              \[ = 55 \times e^{-0{,}02 \times 1{,}25} \times 0{,}4734 - 56 \times 0{,}3816 \]
+              \[ = 55 \times 0{,}9753 \times 0{,}4734 - 56 \times 0{,}3816 \]
+              \[ \approx 25{,}43 - 21{,}37 \]
+            </div>
+            <div class="result-box">
+              \[ p_0 \approx \mathbf{4{,}05}  \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2 — Avec dividendes</div>
+          <div class="question-text">Même question avec un dividende de 1,1€ à 6 mois et 1,2€ à 12 mois. Comparer.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="step">
+              <div class="step-label">Cours ajusté S₀'</div>
+              \[ S_0' = 56 - 1{,}1\,e^{-0{,}02 \times 0{,}5} - 1{,}2\,e^{-0{,}02 \times 1} \]
+              \[ = 56 - 1{,}1 \times 0{,}9900 - 1{,}2 \times 0{,}9802 = 56 - 1{,}0890 - 1{,}1762 \approx 53{,}7348  \]
+            </div>
+            <div class="step">
+              <div class="step-label">Nouveaux d₁ et d₂ avec S₀'</div>
+              \[ d_1 = \frac{\ln(53{,}7348/55) + 0{,}0526}{0{,}2348} = \frac{-0{,}0233 + 0{,}0526}{0{,}2348} \approx 0{,}1247 \]
+              \[ d_2 = 0{,}1247 - 0{,}2348 \approx -0{,}1101 \]
+            </div>
+            <div class="step">
+              <div class="step-label">Valeurs N</div>
+              \( N(-d_1) = N(-0{,}1247) \approx 0{,}4504 \),&nbsp; \( N(-d_2) = N(0{,}1101) \approx 0{,}5438 \)
+            </div>
+            <div class="step">
+              <div class="step-label">Calcul du put</div>
+              \[ p_0 = 55 \times 0{,}9753 \times 0{,}5438 - 53{,}7348 \times 0{,}4504 \approx 29{,}16 - 24{,}20 \approx 4{,}96  \]
+            </div>
+            <div class="result-box">
+              \[ p_0^{\text{div}} \approx \mathbf{4{,}96}  > p_0^{\text{sans}} \approx 4{,}05  \]
+              <p style="margin-top:0.5rem">Les dividendes <strong>augmentent</strong> la valeur du put : ils réduisent le cours de l'action (ex-dividende), ce qui rend l'option de vente plus précieuse.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EX 4 -->
+  <div class="exercise" id="ex2019-4">
+    <div class="exercise-header" onclick="toggleEx('ex2019-4')">
+      <div class="ex-number">4</div>
+      <div class="ex-meta">
+        <h3>Démonstration : loi de \(L_T\) et formule pour \(S_T\)</h3>
+        <div class="ex-info">~40 min · 8 pts · µ=23,56%, σ=27,82%, r=3%</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1a</div>
+          <div class="question-text">Quel type de mouvement brownien suit \(S_t\) ? Que représentent \(\mu\) et \(\sigma\) ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \(S_t\) suit un <strong>mouvement brownien géométrique (MBG)</strong> :
+              \[ dS_t = \mu S_t\,dt + \sigma S_t\,dW_t \]
+              \(\mu = 23{,}56\%\) est l'espérance du taux de rentabilité de l'action sur \([t, t+dt]\).<br>
+              \(\sigma = 27{,}82\%\) est la volatilité (écart-type du taux de rendement continuellement composé sur 1 an).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1b</div>
+          <div class="question-text">Montrer que \(L_t = \ln S_t\) suit un MBG en donnant ses paramètres.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>On pose \(f(x) = \ln x\), \(A = \mu S_t\), \(B = \sigma S_t\). Dérivées : \(f' = 1/x\), \(f'' = -1/x^2\).</p>
+            <div class="math-block">
+              \[ d(\ln S_t) = \left(A \cdot \frac{1}{S_t} + \frac{1}{2}B^2 \cdot \frac{-1}{S_t^2}\right)dt + B \cdot \frac{1}{S_t}\,dW_t \]
+            </div>
+            <div class="result-box">
+              \[ d(\ln S_t) = \left(\mu - \frac{\sigma^2}{2}\right)dt + \sigma\,dW_t \]
+              C'est un <strong>MBG de drift</strong> \(a = \mu - \sigma^2/2\) <strong>et d'écart-type</strong> \(b = \sigma\).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1c</div>
+          <div class="question-text">En déduire la formule explicite pour \(L_T\).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>En intégrant le MBG de \(L_t\) :</p>
+            <div class="result-box">
+              \[ L_T = \ln S_T = \ln S_0 + \left(\mu - \frac{\sigma^2}{2}\right)T + \sigma W_T \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1d</div>
+          <div class="question-text">En déduire que \(S_T = S_0 \exp\!\left(\mu T - \dfrac{1}{2}\sigma^2 T + \sigma W_T\right)\).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>En prenant l'exponentielle de la formule de 1c :</p>
+            <div class="result-box">
+              \[ S_T = e^{L_T} = e^{\ln S_0 + (\mu - \sigma^2/2)T + \sigma W_T} = S_0 \exp\!\left(\mu T - \frac{1}{2}\sigma^2 T + \sigma W_T\right) \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1e</div>
+          <div class="question-text">En déduire que \(L_T \sim \mathcal{N}\!\left(\ln S_0 + (\mu - \sigma^2/2)T,\; \sigma\sqrt{T}\right)\).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>De la formule 1c : \(L_T = \ln S_0 + \left(\mu - \dfrac{\sigma^2}{2}\right)T + \sigma W_T\)</p>
+            <p>Or \(W_T \sim \mathcal{N}(0, \sqrt{T})\), donc :</p>
+            <div class="result-box">
+              \[ L_T \sim \mathcal{N}\!\left(\ln S_0 + \left(\mu - \frac{\sigma^2}{2}\right)T\;;\; \sigma\sqrt{T}\right) \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2a</div>
+          <div class="question-text">Montrer que \(\eta \sim \mathcal{N}\!\left(\mu - \dfrac{\sigma^2}{2}, \dfrac{\sigma}{\sqrt{T}}\right)\) où \(S_T = S_0 e^{\eta T}\).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>\(S_T = S_0 e^{\eta T}\) donc \(\ln S_T = \ln S_0 + \eta T\), d'où \(\eta = \dfrac{\ln S_T - \ln S_0}{T}\).</p>
+            <p>D'après 1e : \(\ln S_T - \ln S_0 \sim \mathcal{N}\!\left((\mu - \sigma^2/2)T,\; \sigma\sqrt{T}\right)\).</p>
+            <p>En divisant par \(T\) :</p>
+            <div class="result-box">
+              \[ \eta \sim \mathcal{N}\!\left(\mu - \frac{\sigma^2}{2}\;;\; \frac{\sigma}{\sqrt{T}}\right) \]
+              Application numérique : \(\eta \sim \mathcal{N}(0{,}1980\;;\; 0{,}2782/\sqrt{T})\)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2b</div>
+          <div class="question-text">Distribution du taux de rentabilité annuel continu sur une période de 2 ans ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>Sur \(T = 2\) ans :</p>
+            \[ \eta_2 \sim \mathcal{N}\!\left(0{,}1980\;;\; \frac{0{,}2782}{\sqrt{2}}\right) = \mathcal{N}(0{,}1980\;;\; 0{,}1967) \]
+            <p>Le <strong>taux global sur 2 ans</strong> vaut \(2\eta_2\) :</p>
+            <div class="result-box">
+              \[ 2\eta_2 \sim \mathcal{N}(0{,}3960\;;\; 0{,}3934) \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EX 5 -->
+  <div class="exercise" id="ex2019-5">
+    <div class="exercise-header" onclick="toggleEx('ex2019-5')">
+      <div class="ex-number">5</div>
+      <div class="ex-meta">
+        <h3>Contrat forward — Lemme d'Itô sur \(F_t = S_t e^{r(T-t)}\)</h3>
+        <div class="ex-info">~25 min · 4 pts</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1</div>
+          <div class="question-text">Exprimer \(dF_t\) et préciser si l'on retrouve un processus connu.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>On pose \(f(t, S_t) = S_t e^{r(T-t)}\), \(A = \mu S_t\), \(B = \sigma S_t\). Dérivées :</p>
+            \[ \frac{\partial f}{\partial t} = -rS_t e^{r(T-t)}, \quad \frac{\partial f}{\partial S_t} = e^{r(T-t)}, \quad \frac{\partial^2 f}{\partial S_t^2} = 0 \]
+            <div class="math-block">
+              \[ dF_t = \left(-rS_t e^{r(T-t)} + A \cdot e^{r(T-t)} + 0\right)dt + B \cdot e^{r(T-t)}\,dW_t \]
+              \[ = (-r + \mu)\underbrace{S_t e^{r(T-t)}}_{=\,F_t}\,dt + \sigma\underbrace{S_t e^{r(T-t)}}_{=\,F_t}\,dW_t \]
+            </div>
+            <div class="result-box">
+              \[ dF_t = (\mu - r)F_t\,dt + \sigma F_t\,dW_t \]
+              C'est un <strong>MBG de paramètres \((\mu - r,\; \sigma)\)</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2</div>
+          <div class="question-text">Montrer que \(\ln F_t\) suit un MBG de paramètres \(\left(\mu - r - \dfrac{\sigma^2}{2},\; \sigma\right)\).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>On pose \(g(x) = \ln x\), \(A' = (\mu-r)F_t\), \(B' = \sigma F_t\). Dérivées : \(g' = 1/x\), \(g'' = -1/x^2\).</p>
+            <div class="math-block">
+              \[ d(\ln F_t) = \left(A' \cdot \frac{1}{F_t} + \frac{1}{2}B'^2 \cdot \frac{-1}{F_t^2}\right)dt + B' \cdot \frac{1}{F_t}\,dW_t \]
+              \[ = \left((\mu-r) - \frac{\sigma^2}{2}\right)dt + \sigma\,dW_t \]
+            </div>
+            <div class="result-box">
+              C'est un <strong>MBG de drift</strong> \(\mu - r - \sigma^2/2\) <strong>et d'écart-type</strong> \(\sigma\). ✓
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 3</div>
+          <div class="question-text">Quelle est la loi suivie par \(\ln F_t\) à une date \(t\) ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>En intégrant le MBG :</p>
+            <div class="result-box">
+              \[ \ln F_t \sim \mathcal{N}\!\left(\ln F_0 + \left(\mu - r - \frac{\sigma^2}{2}\right)t\;;\; \sigma\sqrt{t}\right) \]
+              où \(F_0 = S_0 e^{rT}\).
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- end exam2019 -->
+
+
+<!-- ══════════════════ PARTIEL 2020 ══════════════════ -->
+<div id="exam2020" class="exam-section">
+  <div class="exam-title">
+    <span>VENDREDI 18 DÉCEMBRE 2020 · 30 POINTS</span>
+    Examen de Modèles Stochastiques — 2020
+  </div>
+
+  <div class="progress-bar-wrap">
+    <span class="progress-label">Progression</span>
+    <div class="progress-track"><div class="progress-fill" id="prog2020"></div></div>
+    <span class="progress-count" id="count2020">0 / 18</span>
+  </div>
+
+  <!-- EX 1 -->
+  <div class="exercise" id="ex2020-1">
+    <div class="exercise-header" onclick="toggleEx('ex2020-1')">
+      <div class="ex-number">1</div>
+      <div class="ex-meta">
+        <h3>Processus \(D_t = e^{r(T-t)}/S_t\) — Lemme d'Itô</h3>
+        <div class="ex-info">~25 min · 5 pts · S₀=140, µ=22%, σ=18%, r=3%</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1</div>
+          <div class="question-text">Quel type de mouvement brownien suit \(S_t\) ? Que représentent \(\mu\) et \(\sigma\) ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \( S_t \) suit un <strong>MBG (mouvement brownien géométrique)</strong> :
+              \[ dS_t = \mu S_t\,dt + \sigma S_t\,dW_t \]
+              \(\mu = 22\%\) : espérance du taux de rentabilité de l'action sur \([t, t+dt]\).<br>
+              \(\sigma = 18\%\) : volatilité (écart-type du taux de rendement cont. composé sur 1 an).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2</div>
+          <div class="question-text">Exprimer \(dD_t\) et préciser si l'on retrouve un processus connu.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>On pose \(f(t, S_t) = e^{r(T-t)}/S_t\), \(A = \mu S_t\), \(B = \sigma S_t\). Dérivées :</p>
+            \[ \frac{\partial f}{\partial t} = -rD_t, \quad \frac{\partial f}{\partial S_t} = -\frac{D_t}{S_t}, \quad \frac{\partial^2 f}{\partial S_t^2} = \frac{2D_t}{S_t^2} \]
+            <div class="math-block">
+              \[ dD_t = \left(-rD_t + A \cdot \frac{-D_t}{S_t} + \frac{1}{2}B^2 \cdot \frac{2D_t}{S_t^2}\right)dt + B \cdot \frac{-D_t}{S_t}\,dW_t \]
+              \[ = \left(-rD_t - \mu D_t + \sigma^2 D_t\right)dt - \sigma D_t\,dW_t \]
+            </div>
+            <div class="result-box">
+              \[ dD_t = (\sigma^2 - r - \mu)D_t\,dt - \sigma D_t\,dW_t \]
+              C'est un <strong>MBG de paramètres \((\sigma^2 - r - \mu,\; \sigma)\)</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 3</div>
+          <div class="question-text">Montrer que \(\ln D_t\) suit un MBG et en préciser les paramètres.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>On pose \(g(x) = \ln x\), \(A' = (\sigma^2-r-\mu)D_t\), \(B' = -\sigma D_t\). Dérivées : \(g' = 1/x\), \(g'' = -1/x^2\).</p>
+            <div class="math-block">
+              \[ d(\ln D_t) = \left(A' \cdot \frac{1}{D_t} + \frac{1}{2}B'^2 \cdot \frac{-1}{D_t^2}\right)dt + B' \cdot \frac{1}{D_t}\,dW_t \]
+              \[ = \left((\sigma^2-r-\mu) - \frac{\sigma^2}{2}\right)dt - \sigma\,dW_t \]
+            </div>
+            <div class="result-box">
+              \[ d(\ln D_t) = \left(\frac{\sigma^2}{2} - r - \mu\right)dt - \sigma\,dW_t \]
+              C'est un <strong>MBG de drift</strong> \(\sigma^2/2 - r - \mu\) <strong>et d'écart-type</strong> \(\sigma\).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 4</div>
+          <div class="question-text">Quelle est la loi suivie par \(\ln D_t\) à une date \(t\) ? Application numérique.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \[ \ln D_t \sim \mathcal{N}\!\left(\ln D_0 + \left(\frac{\sigma^2}{2} - r - \mu\right)t\;;\; \sigma\sqrt{t}\right) \]
+            </div>
+            <p>Application numérique : drift \(= \sigma^2/2 - r - \mu = 0{,}0162 - 0{,}03 - 0{,}22 = -0{,}2338\), \(\sigma = 0{,}18\).</p>
+            \[ \ln D_t \sim \mathcal{N}\!\left(\ln D_0 - 0{,}2338\,t\;;\; 0{,}18\sqrt{t}\right) \]
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EX 2 -->
+  <div class="exercise" id="ex2020-2">
+    <div class="exercise-header" onclick="toggleEx('ex2020-2')">
+      <div class="ex-number">2</div>
+      <div class="ex-meta">
+        <h3>Loi log-normale, call &amp; intervalle de confiance</h3>
+        <div class="ex-info">~30 min · 7 pts · µ=17%, σ=24%, K=50€, S₀=47€</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1</div>
+          <div class="question-text">Loi de \(L_t = \ln S_t\) dans 2 ans.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \[ \ln S_2 \sim \mathcal{N}\!\left(\ln S_0 + 0{,}2824\;;\; 0{,}3394\right) \]
+              (identique à l'exercice 1 du partiel 2019)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2</div>
+          <div class="question-text">Quelle doit être la cote initiale \(S_0\) pour que \(P(\text{call exercé}) < 5\%\) ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \[ \frac{\ln 50 - \ln S_0 - 0{,}2824}{0{,}3394} = 1{,}645 \Rightarrow \ln S_0 = 3{,}0713 \Rightarrow S_0 \le e^{3{,}0713} \approx \mathbf{21{,}57} \text{ €} \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 3a — S₀ = 47€</div>
+          <div class="question-text">Probabilité que l'action dépasse 62€ dans 2 ans.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \[ P(S_2 \ge 62) \approx \mathbf{50{,}6\%} \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 3b</div>
+          <div class="question-text">Intervalle [A, B] à 95%.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \[ P(32{,}05 \le S_2 \le 121{,}24) = 95\% \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EX 3 -->
+  <div class="exercise" id="ex2020-3">
+    <div class="exercise-header" onclick="toggleEx('ex2020-3')">
+      <div class="ex-number">3</div>
+      <div class="ex-meta">
+        <h3>Évaluation risque-neutre &amp; EDP Black-Scholes</h3>
+        <div class="ex-info">~15 min · 4 pts · Payoff : \(S_T + \ln S_T - K\)</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1</div>
+          <div class="question-text">Montrer que \(D_t = S_t + e^{-r(T-t)}\!\left[\ln S_t + \left(r - \dfrac{\sigma^2}{2}\right)(T-t) - K\right]\).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p><strong>Étape 1</strong> — Sous la probabilité risque-neutre \(\mathbb{Q}\), on remplace \(\mu\) par \(r\) :</p>
+            \[ \hat{E}[S_T] = S_0 e^{rT},\quad \hat{E}[\ln S_T] = \ln S_0 + \left(r - \frac{\sigma^2}{2}\right)T \]
+            <p><strong>Étape 2</strong> — Espérance du payoff :</p>
+            \[ \hat{E}[D_T] = S_0 e^{rT} + \ln S_0 + \left(r - \frac{\sigma^2}{2}\right)T - K \]
+            <p><strong>Étape 3</strong> — Actualisation :</p>
+            \[ D_0 = e^{-rT}\hat{E}[D_T] = S_0 + \left[\ln S_0 + \left(r - \frac{\sigma^2}{2}\right)T - K\right]e^{-rT} \]
+            <p><strong>Étape 4</strong> — Généralisation à l'instant \(t\) :</p>
+            <div class="result-box">
+              \[ D_t = S_t + \exp[-r(T-t)]\left[\ln S_t + \left(r - \frac{\sigma^2}{2}\right)(T-t) - K\right] \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2</div>
+          <div class="question-text">Montrer que \(D_t^0 = S_t - Ke^{-r(T-t)}\) satisfait l'EDP de Black-Scholes.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>Dérivées de \(f(t, S_t) = S_t - Ke^{-r(T-t)}\) :</p>
+            \[ \frac{\partial f}{\partial t} = -rKe^{-r(T-t)},\quad \frac{\partial f}{\partial S_t} = 1,\quad \frac{\partial^2 f}{\partial S_t^2} = 0 \]
+            <p>Terme de droite de l'EDP :</p>
+            \[ \frac{\partial f}{\partial t} + rS_t \cdot 1 + 0 = -rKe^{-r(T-t)} + rS_t = r\!\left(S_t - Ke^{-r(T-t)}\right) = rf \]
+            <div class="result-box">
+              Terme de gauche \(= rf\) = Terme de droite. ✓ <strong>L'EDP est vérifiée.</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EX 4 -->
+  <div class="exercise" id="ex2020-4">
+    <div class="exercise-header" onclick="toggleEx('ex2020-4')">
+      <div class="ex-number">4</div>
+      <div class="ex-meta">
+        <h3>Call européen — Black-Scholes avec et sans dividendes</h3>
+        <div class="ex-info">~20 min · 6 pts · S₀=54€, K=71€, T=18 mois, r=4%, σ=23%</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1 — Sans dividendes</div>
+          <div class="question-text">Calculer la valeur du call.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>\(T = 1{,}5\) ans, \(\sigma\sqrt{T} = 0{,}23\sqrt{1{,}5} \approx 0{,}2817\).</p>
+            <div class="step">
+              <div class="step-label">d₁ et d₂</div>
+              \[ d_1 = \frac{\ln(54/71) + (0{,}04 + 0{,}0265) \times 1{,}5}{0{,}2817} = \frac{-0{,}2744 + 0{,}0998}{0{,}2817} \approx -0{,}6671 \]
+              \[ d_2 = -0{,}6671 - 0{,}2817 \approx -0{,}9488 \]
+            </div>
+            <div class="step">
+              <div class="step-label">Valeurs N</div>
+              \( N(-0{,}6671) = 1 - N(0{,}6671) \approx 1 - 0{,}7476 = 0{,}2524 \)<br>
+              \( N(-0{,}9488) = 1 - N(0{,}9488) \approx 1 - 0{,}8286 = 0{,}1714 \)
+            </div>
+            <div class="step">
+              <div class="step-label">Formule call</div>
+              \[ c_0 = 54 \times 0{,}2524 - 71 \times e^{-0{,}06} \times 0{,}1714 = 13{,}63 - 71 \times 0{,}9418 \times 0{,}1714 \]
+            </div>
+            <div class="result-box">
+              \[ c_0 \approx 13{,}63 - 11{,}45 = \mathbf{2{,}18}  \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2 — Avec dividendes</div>
+          <div class="question-text">Dividende de 1,20€ à 6 mois et 1,50€ à 12 mois.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="step">
+              <div class="step-label">Cours ajusté</div>
+              \[ S_0' = 54 - 1{,}20\,e^{-0{,}04 \times 0{,}5} - 1{,}50\,e^{-0{,}04 \times 1} = 54 - 1{,}1762 - 1{,}4412 \approx 51{,}3826  \]
+            </div>
+            <div class="step">
+              <div class="step-label">Nouveaux d₁ et d₂</div>
+              \[ d_1 = \frac{\ln(51{,}3826/71) + 0{,}0998}{0{,}2817} \approx -0{,}7938,\quad d_2 \approx -1{,}0755 \]
+            </div>
+            <div class="step">
+              <div class="step-label">Valeurs N</div>
+              \( N(d_1) \approx 0{,}2136 \),&nbsp; \( N(d_2) \approx 0{,}1410 \)
+            </div>
+            <div class="result-box">
+              \[ c_0 \approx 51{,}3826 \times 0{,}2136 - 71 \times 0{,}9418 \times 0{,}1410 \approx \mathbf{1{,}54}  \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 3</div>
+          <div class="question-text">Comparer les deux valeurs et commenter.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \( c_0^{\text{sans div}} \approx 2{,}18  > c_0^{\text{avec div}} \approx 1{,}54  \)
+              <p style="margin-top:0.6rem">Les dividendes <strong>réduisent</strong> la valeur du call. Les dividendes versés réduisent le cours ex-dividende de l'action, ce qui diminue la valeur du call. Le détenteur d'un call ne perçoit pas les dividendes, contrairement à l'actionnaire.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EX 5 -->
+  <div class="exercise" id="ex2020-5">
+    <div class="exercise-header" onclick="toggleEx('ex2020-5')">
+      <div class="ex-number">5</div>
+      <div class="ex-meta">
+        <h3>Taux de rentabilité annuel continu</h3>
+        <div class="ex-info">~10 min · 3 pts · S₀=72, µ=19%, σ=24%, r=5%</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1</div>
+          <div class="question-text">Loi de \(L_T = \ln S_T\).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \[ \ln S_T \sim \mathcal{N}\!\left(\ln 72 + 0{,}1612\,T\;;\; 0{,}24\sqrt{T}\right) \]
+              où \(\mu - \sigma^2/2 = 0{,}19 - 0{,}0288 = 0{,}1612\).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2a</div>
+          <div class="question-text">Loi de \(\eta\) (taux de rentabilité annuel continu).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <div class="result-box">
+              \[ \eta \sim \mathcal{N}\!\left(0{,}1612\;;\; \frac{0{,}24}{\sqrt{T}}\right) \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2b</div>
+          <div class="question-text">Distribution du taux de rentabilité annuel continu sur une période de 2 ans.</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>\(\eta_2 \sim \mathcal{N}(0{,}1612;\; 0{,}1697)\). Le taux global sur 2 ans vaut \(2\eta\) :</p>
+            <div class="result-box">
+              \[ 2\eta \sim \mathcal{N}(0{,}3224\;;\; 0{,}3394) \]
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- EX 6 -->
+  <div class="exercise" id="ex2020-6">
+    <div class="exercise-header" onclick="toggleEx('ex2020-6')">
+      <div class="ex-number">6</div>
+      <div class="ex-meta">
+        <h3>Gestion des Grecs : Δ, Γ, vega</h3>
+        <div class="ex-info">~20 min · 5 pts · Γ=−2800, vega=−7000</div>
+      </div>
+      <div class="toggle-icon">▼</div>
+    </div>
+    <div class="exercise-body">
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 1</div>
+          <div class="question-text">Que représentent delta et gamma ? Souhaite-t-on qu'ils soient faibles ou élevés ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p><strong>Delta</strong> \(\Delta = \partial c / \partial S\) : sensibilité de la valeur de l'option au cours du sous-jacent. Un portefeuille <em>delta-neutre</em> est immunisé contre les petits mouvements de \(S\). On souhaite \(\Delta = 0\).</p>
+            <p><strong>Gamma</strong> \(\Gamma = \partial^2 c / \partial S^2\) : vitesse de variation du delta par rapport à \(S\). Un gamma <em>faible en valeur absolue</em> signifie qu'il n'est pas nécessaire de rééquilibrer fréquemment le portefeuille pour maintenir la neutralité du delta. Un gamma élevé implique des gains/pertes importants sur les grands mouvements. On souhaite \(\Gamma \approx 0\).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 2</div>
+          <div class="question-text">Le delta des options aurait-il pu être négatif ? Et leur gamma ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p><strong>Delta :</strong> Oui, le delta d'un <em>put</em> peut être négatif car \(\Delta_{\text{put}} = N(d_1) - 1 \le 0\).</p>
+            <p><strong>Gamma :</strong> Non, le gamma est <strong>toujours positif</strong> pour tout call ou put européen :</p>
+            \[ \Gamma = \frac{N'(d_1)}{S_0 \sigma \sqrt{T}} = \frac{1}{S_0 \sigma \sqrt{T}} \cdot \frac{1}{\sqrt{2\pi}} e^{-d_1^2/2} > 0 \]
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 3</div>
+          <div class="question-text">Que représente le vega ? Peut-il être négatif ?</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>Le <strong>vega</strong> \(\mathcal{V} = \partial c / \partial \sigma\) mesure la sensibilité de la valeur de l'option à la volatilité \(\sigma\).</p>
+            <p>Il est <strong>toujours positif</strong> : \(\mathcal{V} = S_0\sqrt{T} \cdot N'(d_1) > 0\). Une plus grande volatilité augmente toujours la valeur d'une option (call ou put).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 4</div>
+          <div class="question-text">Rendre le portefeuille gamma-neutre tout en maintenant delta-neutre (avec l'option P1 : Δ₁=0,8, Γ₁=2,5 et le sous-jacent).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>Portefeuille \(\Pi = \text{initial} + a \cdot P_1 + b \cdot S\). On résout :</p>
+            \[ \begin{cases} \Gamma_\Pi = 0 : & -2800 + 2{,}5a = 0 \\ \Delta_\Pi = 0 : & 0{,}8a + b = 0 \end{cases} \]
+            <div class="step">
+              <div class="step-label">De l'équation Γ</div>
+              \[ a = \frac{2800}{2{,}5} = 1120 \text{ options P1} \]
+            </div>
+            <div class="step">
+              <div class="step-label">De l'équation Δ</div>
+              \[ b = -0{,}8 \times 1120 = -896 \text{ actions} \]
+            </div>
+            <div class="result-box">
+              <strong>Acheter 1120 options P1</strong> et <strong>vendre 896 actions</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa-block">
+        <div class="question-block">
+          <div class="question-label">Question 5</div>
+          <div class="question-text">Rendre le portefeuille vega-neutre, gamma-neutre et delta-neutre (avec P1 : Δ₁=0,8, Γ₁=2,5, υ₁=2,1 et P2 : Δ₂=1,4, Γ₂=0,9, υ₂=1,6).</div>
+        </div>
+        <div class="answer-block">
+          <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+          <div class="answer-content">
+            <p>Portefeuille \(\Pi = \text{initial} + a \cdot P_1 + b \cdot P_2 + c \cdot S\). Système :</p>
+            \[ \begin{cases} (1)\;\text{vega} : & -7000 + 2{,}1a + 1{,}6b = 0 \\ (2)\;\text{gamma} : & -2800 + 2{,}5a + 0{,}9b = 0 \\ (3)\;\text{delta} : & 0{,}8a + 1{,}4b + c = 0 \end{cases} \]
+            <div class="step">
+              <div class="step-label">De (1) : a en fonction de b</div>
+              \[ a = \frac{7000 - 1{,}6b}{2{,}1} \]
+            </div>
+            <div class="step">
+              <div class="step-label">Substitution dans (2)</div>
+              \[ -2800 + 2{,}5 \cdot \frac{7000 - 1{,}6b}{2{,}1} + 0{,}9b = 0 \Rightarrow b \approx 5507 \]
+            </div>
+            <div class="step">
+              <div class="step-label">Retour dans (1)</div>
+              \[ a = \frac{7000 - 1{,}6 \times 5507}{2{,}1} \approx -862 \]
+            </div>
+            <div class="step">
+              <div class="step-label">De (3)</div>
+              \[ c = -0{,}8 \times (-862) - 1{,}4 \times 5507 \approx 690 - 7710 = -7020 \]
+            </div>
+            <div class="result-box">
+              <strong>Vendre 862 options P1</strong>, <strong>acheter 5507 options P2</strong>, <strong>vendre 7020 actions</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- end exam2020 -->
+
+
+<!-- ══════════════════ EXERCICES DE COURS ══════════════════ -->
+<div id="exercours" class="exam-section">
+  <div class="exam-title">
+    <span>COURS MBF3 · Mme CHEVALIER · 2025–2026</span>
+    Exercices de cours — par chapitre
+  </div>
+
+  <!-- CHAPTER 0 -->
+  <div id="ch0" class="chapter-panel active">
+    <div class="chapter-intro">
+      <h3>Chapitre 0 — Rappels d'analyse &amp; probabilités</h3>
+      <p>Dérivées, développements limités, loi normale, estimateurs, table statistique.</p>
+      <div class="key-concepts">
+        <span class="concept-chip">Dérivées composées</span>
+        <span class="concept-chip">DL ordre 1 et 2</span>
+        <span class="concept-chip">Loi 𝒩(0,1)</span>
+        <span class="concept-chip">Centrage-réduction</span>
+        <span class="concept-chip">Estimateurs</span>
+      </div>
+    </div>
+
+    <!-- Ex C0-1 -->
+    <div class="exercise" id="exC0-1">
+      <div class="exercise-header" onclick="toggleEx('exC0-1')">
+        <div class="ex-number">1</div>
+        <div class="ex-meta">
+          <h3>Dérivées usuelles <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">Calcul de dérivées première et seconde</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Calculer \(f'(x)\) et \(f''(x)\) pour chacune des fonctions suivantes :
+              (a) \(f(x) = \ln(3x^2 + 1)\) &nbsp; (b) \(f(x) = e^{-x^2/2}\) &nbsp; (c) \(f(x) = \dfrac{1}{x^3}\) &nbsp; (d) \(f(x) = x^2 e^{x}\)</div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> \(f(x) = \ln(3x^2+1)\)</p>
+              \[ f'(x) = \frac{6x}{3x^2+1},\qquad f''(x) = \frac{6(3x^2+1) - 6x \cdot 6x}{(3x^2+1)^2} = \frac{6 - 18x^2}{(3x^2+1)^2} \]
+              <p><strong>(b)</strong> \(f(x) = e^{-x^2/2}\)</p>
+              \[ f'(x) = -x\,e^{-x^2/2},\qquad f''(x) = -e^{-x^2/2} + x^2 e^{-x^2/2} = (x^2-1)e^{-x^2/2} \]
+              <p><strong>(c)</strong> \(f(x) = x^{-3}\)</p>
+              \[ f'(x) = -\frac{3}{x^4},\qquad f''(x) = \frac{12}{x^5} \]
+              <p><strong>(d)</strong> \(f(x) = x^2 e^x\)</p>
+              <div class="result-box">\[ f'(x) = 2xe^x + x^2 e^x = (2x+x^2)e^x,\qquad f''(x) = (2 + 4x + x^2)e^x \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C0-2 -->
+    <div class="exercise" id="exC0-2">
+      <div class="exercise-header" onclick="toggleEx('exC0-2')">
+        <div class="ex-number">2</div>
+        <div class="ex-meta">
+          <h3>Lecture de table — Loi normale <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">Calcul de probabilités avec \(\mathcal{N}(0,1)\)</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit \(Z \sim \mathcal{N}(0,1)\). Calculer :
+              (a) \(P(Z \le 1{,}28)\) &nbsp;
+              (b) \(P(Z \ge 0{,}52)\) &nbsp;
+              (c) \(P(Z \le -1{,}65)\) &nbsp;
+              (d) \(P(-1{,}96 \le Z \le 1{,}96)\)
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> Lecture directe dans la table :</p>
+              <div class="result-box">\[ P(Z \le 1{,}28) \approx 0{,}8997 \]</div>
+              <p><strong>(b)</strong> Par complémentarité :</p>
+              <div class="result-box">\[ P(Z \ge 0{,}52) = 1 - P(Z \le 0{,}52) = 1 - 0{,}6985 = 0{,}3015 \]</div>
+              <p><strong>(c)</strong> Par symétrie de la loi normale :</p>
+              <div class="result-box">\[ P(Z \le -1{,}65) = 1 - P(Z \le 1{,}65) = 1 - 0{,}9505 = 0{,}0495 \]</div>
+              <p><strong>(d)</strong> Par symétrie :</p>
+              <div class="result-box">\[ P(-1{,}96 \le Z \le 1{,}96) = 2 \times P(Z \le 1{,}96) - 1 = 2 \times 0{,}9750 - 1 = 0{,}95 \]</div>
+              <div class="result-box">Propriété fondamentale : \(P(-1{,}96 \le Z \le 1{,}96) = 95\%\) — à retenir absolument !</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C0-3 -->
+    <div class="exercise" id="exC0-3">
+      <div class="exercise-header" onclick="toggleEx('exC0-3')">
+        <div class="ex-number">3</div>
+        <div class="ex-meta">
+          <h3>Centrage-réduction et calcul de probabilités <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Passage de \(\mathcal{N}(m, \sigma)\) à \(\mathcal{N}(0,1)\)</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit \(X \sim \mathcal{N}(3{,}5\;;\ 1{,}2)\) (moyenne 3,5, écart-type 1,2).
+              Calculer : (a) \(P(X \le 5)\) &nbsp; (b) \(P(X \ge 2)\) &nbsp; (c) \(P(2 \le X \le 5)\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>On pose \(Z = \dfrac{X - 3{,}5}{1{,}2} \sim \mathcal{N}(0,1)\).</p>
+              <p><strong>(a)</strong></p>
+              <div class="result-box">\[ P(X \le 5) = P\!\left(Z \le \frac{5 - 3{,}5}{1{,}2}\right) = P(Z \le 1{,}25) \approx 0{,}8944 \]</div>
+              <p><strong>(b)</strong></p>
+              <div class="result-box">\[ P(X \ge 2) = P\!\left(Z \ge \frac{2 - 3{,}5}{1{,}2}\right) = P(Z \ge -1{,}25) = P(Z \le 1{,}25) \approx 0{,}8944 \]</div>
+              <p><strong>(c)</strong></p>
+              <div class="result-box">\[ P(2 \le X \le 5) = P(-1{,}25 \le Z \le 1{,}25) = 2 \times 0{,}8944 - 1 = 0{,}7888 \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C0-4 -->
+    <div class="exercise" id="exC0-4">
+      <div class="exercise-header" onclick="toggleEx('exC0-4')">
+        <div class="ex-number">4</div>
+        <div class="ex-meta">
+          <h3>Estimateurs — moyenne et variance empiriques <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Estimation statistique sur un échantillon</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">On observe les 5 rendements journaliers d'une action (en %) : \(1{,}2\;;\; -0{,}8\;;\; 2{,}1\;;\; 0{,}3\;;\; -0{,}5\).
+              (a) Calculer la moyenne empirique \(\bar{x}\).
+              (b) Calculer la variance empirique corrigée \(s^2\) (diviseur \(n-1\)).
+              (c) En déduire l'écart-type empirique \(s\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a) Moyenne empirique :</strong></p>
+              <div class="result-box">\[ \bar{x} = \frac{1{,}2 + (-0{,}8) + 2{,}1 + 0{,}3 + (-0{,}5)}{5} = \frac{2{,}3}{5} = 0{,}46\% \]</div>
+              <p><strong>(b) Variance corrigée (\(n-1 = 4\)) :</strong></p>
+              \[ s^2 = \frac{1}{4}\sum_{i=1}^{5}(x_i - \bar{x})^2 \]
+              \[ = \frac{(0{,}74)^2 + (-1{,}26)^2 + (1{,}64)^2 + (-0{,}16)^2 + (-0{,}96)^2}{4} = \frac{0{,}5476 + 1{,}5876 + 2{,}6896 + 0{,}0256 + 0{,}9216}{4} = \frac{5{,}772}{4} \approx 1{,}443 \]
+              <p><strong>(c) Écart-type :</strong></p>
+              <div class="result-box">\[ s = \sqrt{1{,}443} \approx 1{,}201\% \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end ch0 -->
+
+
+  <!-- CHAPTER 1 -->
+  <div id="ch1" class="chapter-panel">
+    <div class="chapter-intro">
+      <h3>Chapitre 1 — Mouvements browniens</h3>
+      <p>Propriété de Markov, MBS (Wiener standard), MBG (brownien généralisé), MBG géométrique. Loi log-normale.</p>
+      <div class="key-concepts">
+        <span class="concept-chip">Propriété de Markov</span>
+        <span class="concept-chip">MBS : \(dW_t \sim \mathcal{N}(0,\sqrt{dt})\)</span>
+        <span class="concept-chip">MBG : \(dX_t = a\,dt + b\,dW_t\)</span>
+        <span class="concept-chip">Incréments indép.</span>
+        <span class="concept-chip">Loi log-normale</span>
+      </div>
+    </div>
+
+    <!-- Ex C1-1 -->
+    <div class="exercise" id="exC1-1">
+      <div class="exercise-header" onclick="toggleEx('exC1-1')">
+        <div class="ex-number">1</div>
+        <div class="ex-meta">
+          <h3>Identifier le type de processus <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">MBS, MBG ou MBG géométrique ?</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Pour chacun des processus suivants, préciser s'il s'agit d'un MBS, d'un MBG ou d'un MBG géométrique. Donner ses paramètres.
+              <br>(a) \(dX_t = 0{,}05\,dt + 0{,}2\,dW_t\)
+              <br>(b) \(dX_t = 0{,}12\,X_t\,dt + 0{,}3\,X_t\,dW_t\)
+              <br>(c) \(dW_t\) avec \(W_0 = 0\) et \(dW_t \sim \mathcal{N}(0, \sqrt{dt})\)
+              <br>(d) \(dX_t = -0{,}1\,dt + 0{,}4\,dW_t\)
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> \(dX_t = 0{,}05\,dt + 0{,}2\,dW_t\) → <strong>MBG</strong> de paramètres \(a = 0{,}05\) (drift) et \(b = 0{,}2\) (écart-type).</p>
+              <p>Distribution : \(X_t = X_0 + 0{,}05t + 0{,}2W_t \sim \mathcal{N}(X_0 + 0{,}05t,\; 0{,}2\sqrt{t})\)</p>
+              <p><strong>(b)</strong> \(dX_t = 0{,}12\,X_t\,dt + 0{,}3\,X_t\,dW_t\) → <strong>MBG géométrique</strong> de paramètres \(\mu = 0{,}12\) et \(\sigma = 0{,}3\).</p>
+              <p><strong>(c)</strong> → <strong>MBS (mouvement brownien standard / Wiener)</strong>.</p>
+              <p><strong>(d)</strong> \(dX_t = -0{,}1\,dt + 0{,}4\,dW_t\) → <strong>MBG</strong> de paramètres \(a = -0{,}1\) (drift négatif) et \(b = 0{,}4\).</p>
+              <div class="result-box">
+                <strong>Règle :</strong> si le coefficient de \(dt\) et de \(dW_t\) contient \(X_t\) en facteur → MBG géométrique. Sinon → MBG.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-2 -->
+    <div class="exercise" id="exC1-2">
+      <div class="exercise-header" onclick="toggleEx('exC1-2')">
+        <div class="ex-number">2</div>
+        <div class="ex-meta">
+          <h3>Loi d'un MBG à une date \(t\) <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">Utilisation de la formule explicite du MBG</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit \(X_t\) un MBG vérifiant \(dX_t = 0{,}03\,dt + 0{,}15\,dW_t\) avec \(X_0 = 10\).
+              <br>(a) Quelle est la loi de \(X_t\) à la date \(t\) ?
+              <br>(b) Calculer \(\mathbb{E}[X_3]\) et \(\text{Var}(X_3)\).
+              <br>(c) Donner un intervalle de confiance à 95% pour \(X_5\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> \(X_t = X_0 + at + bW_t = 10 + 0{,}03t + 0{,}15W_t\).</p>
+              <div class="result-box">\[ X_t \sim \mathcal{N}(10 + 0{,}03t\;;\; 0{,}15\sqrt{t}) \]</div>
+              <p><strong>(b)</strong> Pour \(t = 3\) :</p>
+              \[ \mathbb{E}[X_3] = 10 + 0{,}03 \times 3 = 10{,}09,\qquad \text{Var}(X_3) = (0{,}15)^2 \times 3 = 0{,}0675 \]
+              <p><strong>(c)</strong> Pour \(t = 5\) : \(\mathbb{E}[X_5] = 10{,}15\), \(\sigma_{X_5} = 0{,}15\sqrt{5} \approx 0{,}3354\).</p>
+              <div class="result-box">\[ \text{IC}_{95\%} = [10{,}15 - 1{,}96 \times 0{,}3354\;;\; 10{,}15 + 1{,}96 \times 0{,}3354] = [9{,}493\;;\; 10{,}807] \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-3 -->
+    <div class="exercise" id="exC1-3">
+      <div class="exercise-header" onclick="toggleEx('exC1-3')">
+        <div class="ex-number">3</div>
+        <div class="ex-meta">
+          <h3>Loi log-normale d'une action <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Application directe du modèle de Black-Scholes</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Une action suit un MBG géométrique avec \(\mu = 15\%\) et \(\sigma = 20\%\) par an. Son cours actuel est \(S_0 = 80\).
+              <br>(a) Donner la loi de \(\ln S_T\) à \(T = 3\) ans.
+              <br>(b) Calculer \(P(S_3 \ge 100)\).
+              <br>(c) Trouver la valeur \(M\) telle que \(P(S_3 \ge M) = 10\%\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> Drift : \(\mu - \sigma^2/2 = 0{,}15 - 0{,}02 = 0{,}13\). Sur 3 ans :</p>
+              <div class="result-box">
+                \[ \ln S_3 \sim \mathcal{N}(\ln 80 + 0{,}13 \times 3\;;\; 0{,}20\sqrt{3}) = \mathcal{N}(4{,}3820 + 0{,}39\;;\; 0{,}3464) = \mathcal{N}(4{,}7720\;;\; 0{,}3464) \]
+              </div>
+              <p><strong>(b)</strong> \(\ln 100 = 4{,}6052\). Centrage-réduction :</p>
+              <div class="result-box">\[ P(S_3 \ge 100) = P\!\left(Z \ge \frac{4{,}6052 - 4{,}7720}{0{,}3464}\right) = P(Z \ge -0{,}482) = P(Z \le 0{,}482) \approx 0{,}685 \]</div>
+              <p>Donc environ \(\mathbf{68{,}5\%}\) de chances que l'action dépasse 100€ dans 3 ans.</p>
+              <p><strong>(c)</strong> \(P(S_3 \ge M) = 10\%\) soit \(P(Z \ge z_0) = 0{,}10\), d'où \(z_0 = 1{,}28\).</p>
+              \[ \frac{\ln M - 4{,}7720}{0{,}3464} = 1{,}28 \Rightarrow \ln M = 4{,}7720 + 1{,}28 \times 0{,}3464 = 5{,}2153 \]
+              <div class="result-box">\[ M = e^{5{,}2153} \approx 184{,}2 \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-4 -->
+    <div class="exercise" id="exC1-4">
+      <div class="exercise-header" onclick="toggleEx('exC1-4')">
+        <div class="ex-number">4</div>
+        <div class="ex-meta">
+          <h3>Propriété de Markov &amp; incréments indépendants <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Comprendre la structure probabiliste du MBS</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit \((W_t)_{t \ge 0}\) un MBS.
+              <br>(a) Quelle est la loi de \(W_4 - W_1\) ?
+              <br>(b) Sachant que \(W_1 = 0{,}5\), quelle est la loi de \(W_4\) ?
+              <br>(c) Les variables \(W_3 - W_1\) et \(W_5 - W_3\) sont-elles indépendantes ? Pourquoi ?
+              <br>(d) Calculer \(\mathbb{E}[W_t^2]\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> Par la propriété des incréments du MBS :</p>
+              <div class="result-box">\[ W_4 - W_1 \sim \mathcal{N}(0, \sqrt{4-1}) = \mathcal{N}(0, \sqrt{3}) \]</div>
+              <p><strong>(b)</strong> Par la propriété de Markov :</p>
+              \[ W_4 = W_1 + (W_4 - W_1) = 0{,}5 + Z\;\text{ où }Z \sim \mathcal{N}(0,\sqrt{3}) \]
+              <div class="result-box">\[ W_4 \mid W_1 = 0{,}5 \;\sim\; \mathcal{N}(0{,}5\;;\; \sqrt{3}) \]</div>
+              <p><strong>(c)</strong> <strong>Oui, elles sont indépendantes.</strong> Les intervalles \([1,3]\) et \([3,5]\) sont disjoints → incréments indépendants (propriété fondamentale du MBS).</p>
+              <p><strong>(d)</strong> \(W_t \sim \mathcal{N}(0, \sqrt{t})\) donc \(\text{Var}(W_t) = t\).</p>
+              <div class="result-box">\[ \mathbb{E}[W_t^2] = \text{Var}(W_t) + (\mathbb{E}[W_t])^2 = t + 0 = t \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-5 -->
+    <div class="exercise" id="exC1-5">
+      <div class="exercise-header" onclick="toggleEx('exC1-5')">
+        <div class="ex-number">5</div>
+        <div class="ex-meta">
+          <h3>Modélisation d'une action — MBG géométrique <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">Calibration + probabilités + intervalle de confiance</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Le cours d'une action suit \(dS_t = 0{,}18\,S_t\,dt + 0{,}25\,S_t\,dW_t\) avec \(S_0 = 50\).
+              <br>(a) Donner la loi de \(\ln S_T\) en général, puis à \(T = 1\) an.
+              <br>(b) Quelle est la probabilité que le cours dépasse 60€ dans 1 an ?
+              <br>(c) Donner un intervalle \([A, B]\) tel que \(P(A \le S_1 \le B) = 90\%\).
+              <br>(d) En notant \(\eta\) le taux de rentabilité annuel continu, donner la loi de \(\eta\) sur 1 an.
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> Drift : \(\mu - \sigma^2/2 = 0{,}18 - 0{,}03125 = 0{,}14875\).</p>
+              <div class="result-box">\[ \ln S_T \sim \mathcal{N}(\ln 50 + 0{,}14875\,T\;;\; 0{,}25\sqrt{T}) \]</div>
+              Pour \(T = 1\) : \(\ln 50 \approx 3{,}9120\)
+              <div class="result-box">\[ \ln S_1 \sim \mathcal{N}(4{,}0608\;;\; 0{,}25) \]</div>
+              <p><strong>(b)</strong> \(\ln 60 \approx 4{,}0943\)</p>
+              \[ P(S_1 \ge 60) = P\!\left(Z \ge \frac{4{,}0943 - 4{,}0608}{0{,}25}\right) = P(Z \ge 0{,}134) = 1 - 0{,}5533 = 0{,}4467 \]
+              \(\approx \mathbf{44{,}7\%}\)
+              <p><strong>(c)</strong> Pour 90%, on cherche \(u\) tel que \(P(Z \le u) = 0{,}95\), donc \(u = 1{,}645\).</p>
+              \[ \ln A = 4{,}0608 - 1{,}645 \times 0{,}25 = 3{,}6496 \Rightarrow A = e^{3{,}6496} \approx 38{,}47 \]
+              \[ \ln B = 4{,}0608 + 1{,}645 \times 0{,}25 = 4{,}4720 \Rightarrow B = e^{4{,}4720} \approx 87{,}57 \]
+              <div class="result-box">\[ P(38{,}47 \le S_1 \le 87{,}57) = 90\% \]</div>
+              <p><strong>(d)</strong> \(S_1 = S_0 e^{\eta \cdot 1}\) donc \(\eta = \ln S_1 - \ln S_0\). Comme \(\ln S_1 \sim \mathcal{N}(4{,}0608; 0{,}25)\) :</p>
+              <div class="result-box">\[ \eta \sim \mathcal{N}(0{,}14875\;;\; 0{,}25) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Ex C1-6 -->
+    <div class="exercise" id="exC1-6">
+      <div class="exercise-header" onclick="toggleEx('exC1-6')">
+        <div class="ex-number">6</div>
+        <div class="ex-meta">
+          <h3>Processus stochastique — loi et MBG généralisé <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">Identifier \((a,b)\) et retrouver la loi de \(X_t\)</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit un processus stochastique \((X_t)_{t\ge0}\) qui suit un mouvement brownien généralisé de paramètres \((a,b) = (20, 15)\). On sait que \(X_5 = 40\). Quelle est la loi suivie par ce processus au bout de deux ans ?</div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>Pour un MBG généralisé \(dX_t = a\,dt + b\,dW_t\), on a :</p>
+              \[ X_t = X_s + a(t-s) + b(W_t - W_s) \]
+              <p>Ici, depuis \(X_5 = 40\), on veut la loi de \(X_7\) (deux ans plus tard) :</p>
+              \[ X_7 = 40 + 20 \times 2 + 15(W_7 - W_5) \]
+              \[ X_7 = 40 + 40 + 15\,Z \quad \text{où } Z \sim \mathcal{N}(0, \sqrt{2}) \]
+              <div class="result-box">\[ X_7 \sim \mathcal{N}\!\left(40 + 20\times2\;;\; 15\sqrt{2}\right) = \mathcal{N}(80\;;\; 15\sqrt{2}) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-7 -->
+    <div class="exercise" id="exC1-7">
+      <div class="exercise-header" onclick="toggleEx('exC1-7')">
+        <div class="ex-number">7</div>
+        <div class="ex-meta">
+          <h3>MBG généralisé — loi à plusieurs horizons <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">Drift 5 par mois, écart-type 4 par mois, loi après 2 et 4 ans</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Considérons un actif dont la valeur, exprimée en euros, suit un mouvement brownien généralisé dont le drift est égal à 5 par mois et l'écart-type 4 par mois. Sa valeur initiale est \(X_0\). Quelle est la loi suivie par cette variable au bout de deux ans, puis de quatre ans ?</div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>Le drift et l'écart-type sont exprimés par mois : \(a = 5\), \(b = 4\) (par mois). On convertit : 2 ans = 24 mois, 4 ans = 48 mois.</p>
+              \[ X_t = X_0 + a\,t + b\,W_t \sim \mathcal{N}(X_0 + at\;;\; b\sqrt{t}) \]
+              <p><strong>Après 2 ans (\(t=24\)) :</strong></p>
+              <div class="result-box">\[ X_{24} \sim \mathcal{N}\!\left(X_0 + 5\times24\;;\; 4\sqrt{24}\right) = \mathcal{N}(X_0+120\;;\; 4\sqrt{24}) \approx \mathcal{N}(X_0+120\;;\; 19{,}6) \]</div>
+              <p><strong>Après 4 ans (\(t=48\)) :</strong></p>
+              <div class="result-box">\[ X_{48} \sim \mathcal{N}\!\left(X_0 + 5\times48\;;\; 4\sqrt{48}\right) = \mathcal{N}(X_0+240\;;\; 4\sqrt{48}) \approx \mathcal{N}(X_0+240\;;\; 27{,}7) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-8 -->
+    <div class="exercise" id="exC1-8">
+      <div class="exercise-header" onclick="toggleEx('exC1-8')">
+        <div class="ex-number">8</div>
+        <div class="ex-meta">
+          <h3>Loi de \(X_t\) — trois premières années <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Loi de \(X_1, X_2, X_3\), distribution de probabilité, loi de \(X_3\)</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">On sait que \((\mu,\sigma) = (3{,}4)\) au cours des trois premières années et \((5{,}1)\) au cours des deux suivantes. La valeur initiale du processus \(X_0 = 10\).
+              <br>1. Commencer par exprimer la loi de \(X_3\), en fonction de \(X_0\), à l'aide de la démarche suivante : loi de \(X_1\), puis \(X_2\), puis \(X_3\).
+              <br>2. \(X_0 = 10\). Quelle est la distribution de probabilité de cette variable aléatoire au bout de la deuxième année ? On pourra s'inspirer de la démarche ci-dessus.
+              <br>3. En déduire la loi de \(X_3\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>Pour \(t \le 3\) : \(a = 3\), \(b = 4\). Pour \(t > 3\) : \(a = 5\), \(b = 1\).</p>
+              <p><strong>1. Loi de \(X_1, X_2, X_3\) (en fonction de \(X_0\)) :</strong></p>
+              \[ X_1 = X_0 + 3 \cdot 1 + 4\,W_1 \sim \mathcal{N}(X_0+3\;;\;4) \]
+              \[ X_2 = X_0 + 3 \cdot 2 + 4\,W_2 \sim \mathcal{N}(X_0+6\;;\;4\sqrt{2}) \]
+              \[ X_3 = X_0 + 3 \cdot 3 + 4\,W_3 \sim \mathcal{N}(X_0+9\;;\;4\sqrt{3}) \]
+              <p><strong>2. Distribution de \(X_2\) avec \(X_0=10\) :</strong></p>
+              <div class="result-box">\[ X_2 \sim \mathcal{N}(10+6\;;\;4\sqrt{2}) = \mathcal{N}(16\;;\;4\sqrt{2}) \approx \mathcal{N}(16\;;\;5{,}66) \]</div>
+              <p><strong>3. Loi de \(X_3\) avec \(X_0=10\) :</strong></p>
+              <div class="result-box">\[ X_3 \sim \mathcal{N}(10+9\;;\;4\sqrt{3}) = \mathcal{N}(19\;;\;4\sqrt{3}) \approx \mathcal{N}(19\;;\;6{,}93) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-9 -->
+    <div class="exercise" id="exC1-9">
+      <div class="exercise-header" onclick="toggleEx('exC1-9')">
+        <div class="ex-number">9</div>
+        <div class="ex-meta">
+          <h3>Actif à drift variable — loi après 5 ans <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Paramètres changent à \(t=3\), loi de \(X_5\) conditionnelle à \(X_3\)</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Considérons un actif dont la valeur, exprimée en euros, suit un mouvement brownien généralisé. \(X_0 = 10\). Pendant les trois premières années : \(a=3\), \(b=4\). Pendant les deux suivantes : \(a=5\), \(b=1\).
+              <br>1. Exprimer la loi de \(X_5\) en fonction de \(X_3\).
+              <br>2. Quelle est la loi suivie par sa valeur dans cinq ans ?
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>D'après l'ex.8 : \(X_3 \sim \mathcal{N}(19\;;\;4\sqrt{3})\).</p>
+              <p><strong>1.</strong> De \(t=3\) à \(t=5\) (durée 2 ans, paramètres \(a=5\), \(b=1\)) :</p>
+              \[ X_5 = X_3 + 5 \times 2 + 1 \cdot (W_5 - W_3) \]
+              <div class="result-box">\[ X_5 \mid X_3 \sim \mathcal{N}\!\left(X_3 + 10\;;\; \sqrt{2}\right) \]</div>
+              <p><strong>2.</strong> En substituant la loi de \(X_3\) (les incréments browniens sur \([0,3]\) et \([3,5]\) sont indépendants) :</p>
+              \[ X_5 = X_0 + 3\times3 + 5\times2 + 4\,W_3 + 1\,(W_5-W_3) \]
+              \[ = 10 + 9 + 10 + \underbrace{4\,W_3 + (W_5-W_3)}_{\sim\,\mathcal{N}(0,\,\sqrt{16\times3+1\times2})} \]
+              <div class="result-box">\[ X_5 \sim \mathcal{N}\!\left(29\;;\; \sqrt{50}\right) = \mathcal{N}(29\;;\; 5\sqrt{2}) \approx \mathcal{N}(29\;;\; 7{,}07) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-10 -->
+    <div class="exercise" id="exC1-10">
+      <div class="exercise-header" onclick="toggleEx('exC1-10')">
+        <div class="ex-number">10</div>
+        <div class="ex-meta">
+          <h3>Titre financier — MBG et probabilités <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Loi de \(X_t\), valeur à 62€, probabilité inférieure à 100€</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Considérons un titre financier dont la valeur \(X_t\) suit un mouvement brownien généralisé de paramètres \(0{,}7\) par semestre et \(0{,}8\) par semestre. La valeur \(X_t\) issue de \(X_0 = 63\) euros suit un mouvement brownien généralisé de paramètre écart-type \(0{,}62\) dans le mouvement brownien généralisé.
+              <br>Quelle est la probabilité que sa valeur soit inférieure à 100 euros dans 2 ans ?
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>\(a = 0{,}7\) par semestre, \(b = 0{,}62\) par semestre, \(X_0 = 63\), \(t = 4\) semestres (2 ans).</p>
+              \[ X_4 \sim \mathcal{N}(63 + 0{,}7 \times 4\;;\; 0{,}62\sqrt{4}) = \mathcal{N}(65{,}8\;;\; 1{,}24) \]
+              \[ P(X_4 < 100) = P\!\left(Z < \frac{100 - 65{,}8}{1{,}24}\right) = P(Z < 27{,}58) \approx 1 \]
+              <div class="result-box">\(P(X_4 < 100) \approx 1\) — la probabilité est quasi-certaine étant donné que 100 est très loin au-dessus de la moyenne (65,8).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-11 -->
+    <div class="exercise" id="exC1-11">
+      <div class="exercise-header" onclick="toggleEx('exC1-11')">
+        <div class="ex-number">11</div>
+        <div class="ex-meta">
+          <h3>MBG généralisé — valeur extrême et probabilités <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">Drift 0,4 par semestre, paramètre d'écart-type, probabilité valeur inférieure</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">On considère un processus brownien généralisé de drift \(0{,}4\) par semestre, de paramètre d'écart-type de vega \(-3000\) et de delta \(0{,}7\) de chaque option. Gamma égal à \(-3000\), vega \(-5000\). On peut utiliser un mouvement brownien généralisé de paramètres \(0{,}3\) et \(2{,}0\).
+              <br>1. Montrer qu'on peut alors rendre le portefeuille vega-neutre en lui ajoutant une position en options.
+              <br>2. En déduire qu'on peut le maintenir delta-neutre en lui ajoutant une position en actions.
+              <br>3. En considérant la nouvelle valeur du gamma du portefeuille, expliquer pourquoi on ne peut pas le rendre gamma-neutre en ajoutant une option d'achat de delta \(0{,}7\), de vega \(2{,}0\).
+              <br>4. En utilisant une autre option d'achat, de delta \(0{,}4\), de gamma \(0{,}6\) et de vega \(1{,}5\), montrer qu'on peut construire un portefeuille à la fois delta-neutre, gamma-neutre et vega-neutre.
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>Portefeuille initial : \(\Delta=0\), \(\Gamma=-3000\), \(\mathcal{V}=-5000\). Option disponible : \(\Delta_1=0{,}7\), \(\Gamma_1=0{,}3\), \(\mathcal{V}_1=2{,}0\).</p>
+
+              <p><strong>1. Vega-neutralité</strong> en ajoutant \(a\) options :</p>
+              \[ -5000 + 2{,}0\,a = 0 \Rightarrow a = 2500 \]
+              <div class="result-box">Acheter 2500 options — le portefeuille devient vega-neutre.</div>
+
+              <p><strong>2. Delta-neutralité</strong> après l'ajout des 2500 options (\(\Delta\) devient \(0 + 2500 \times 0{,}7 = 1750\)) :</p>
+              \[ 1750 + b = 0 \Rightarrow b = -1750 \text{ actions} \]
+              <div class="result-box">Vendre 1750 actions — le portefeuille reste vega-neutre et delta-neutre.</div>
+
+              <p><strong>3.</strong> Après l'ajout des 2500 options, le nouveau gamma vaut :</p>
+              \[ \Gamma_{\text{nouveau}} = -3000 + 2500 \times 0{,}3 = -3000 + 750 = -2250 \]
+              <p>Pour annuler ce gamma avec l'option \(\Gamma_1 = 0{,}3\) seulement, il faudrait \(2250/0{,}3 = 7500\) options, ce qui modifierait à nouveau le vega — <strong>impossible de satisfaire les deux simultanément avec une seule option.</strong></p>
+
+              <p><strong>4.</strong> Deuxième option : \(\Delta_2=0{,}4\), \(\Gamma_2=0{,}6\), \(\mathcal{V}_2=1{,}5\). Système sur \(a, b, c\) (options 1, options 2, actions) :</p>
+              \[ \begin{cases} \mathcal{V} : & -5000 + 2{,}0\,a + 1{,}5\,b = 0 \\ \Gamma : & -3000 + 0{,}3\,a + 0{,}6\,b = 0 \\ \Delta : & 0{,}7\,a + 0{,}4\,b + c = 0 \end{cases} \]
+              <p>De (2) : \(a = (3000 - 0{,}6b)/0{,}3 = 10000 - 2b\). Substitution dans (1) :</p>
+              \[ -5000 + 2(10000-2b) + 1{,}5b = 0 \Rightarrow 15000 - 4b + 1{,}5b = 5000 \Rightarrow b = \frac{10000}{2{,}5} = 4000 \]
+              \[ a = 10000 - 2 \times 4000 = 2000, \quad c = -(0{,}7\times2000 + 0{,}4\times4000) = -3000 \]
+              <div class="result-box">Acheter <strong>2000 options 1</strong>, acheter <strong>4000 options 2</strong>, vendre <strong>3000 actions</strong> → portefeuille delta-neutre, gamma-neutre et vega-neutre.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C1-12 -->
+    <div class="exercise" id="exC1-12">
+      <div class="exercise-header" onclick="toggleEx('exC1-12')">
+        <div class="ex-number">12</div>
+        <div class="ex-meta">
+          <h3>Mouvement brownien géométrique — loi et probabilités <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">MBG géométrique, cours entre A et B, probabilité à 95%</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">On suppose que le cours \(X_t\) d'une action suit un mouvement brownien généralisé de paramètres \(0{,}25\) et \(0{,}45\). Si sa valeur au bout de deux ans est égale à 55 euros, donner deux valeurs extrêmes A et B en euros tels que le cours de cette action au bout de quatre ans soit situé entre A et B avec une probabilité de 95%.
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>De \(t=2\) à \(t=4\) : durée \(\Delta t = 2\) ans, \(a=0{,}25\), \(b=0{,}45\), \(X_2=55\).</p>
+              \[ X_4 = X_2 + a\,\Delta t + b\,(W_4-W_2) \sim \mathcal{N}(55 + 0{,}25\times2\;;\; 0{,}45\sqrt{2}) \]
+              \[ X_4 \sim \mathcal{N}(55{,}5\;;\; 0{,}45\sqrt{2}) \approx \mathcal{N}(55{,}5\;;\; 0{,}636) \]
+              <p>Pour IC à 95% : \(u = 1{,}96\).</p>
+              \[ A = 55{,}5 - 1{,}96 \times 0{,}636 \approx 54{,}25 \]
+              \[ B = 55{,}5 + 1{,}96 \times 0{,}636 \approx 56{,}75 \]
+              <div class="result-box">\[ P(54{,}25 \le X_4 \le 56{,}75) = 95\% \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end ch1 -->
+
+
+  <!-- CHAPTER 2 -->
+  <div id="ch2" class="chapter-panel">
+    <div class="chapter-intro">
+      <h3>Chapitre 2 — Lemme d'Itô</h3>
+      <p>Application du lemme d'Itô pour calculer \(dY_t\) quand \(Y_t = f(t, X_t)\). Dérivées partielles, identification du processus résultant.</p>
+      <div class="key-concepts">
+        <span class="concept-chip">4 étapes d'Itô</span>
+        <span class="concept-chip">Dérivées ∂f/∂t, ∂f/∂X, ∂²f/∂X²</span>
+        <span class="concept-chip">Terme en \(dt\)</span>
+        <span class="concept-chip">Terme en \(dW_t\)</span>
+        <span class="concept-chip">Identification MBG</span>
+      </div>
+    </div>
+
+    <!-- Ex C2-1 -->
+    <div class="exercise" id="exC2-1">
+      <div class="exercise-header" onclick="toggleEx('exC2-1')">
+        <div class="ex-number">1</div>
+        <div class="ex-meta">
+          <h3>Application directe du lemme d'Itô — fonctions simples <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">Calcul de \(dY_t\) pour des \(f\) simples</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit \(X_t\) un MBG géométrique : \(dX_t = \mu X_t\,dt + \sigma X_t\,dW_t\). Calculer \(dY_t\) pour :
+              <br>(a) \(Y_t = X_t^2\)
+              <br>(b) \(Y_t = \ln X_t\)
+              <br>(c) \(Y_t = 1/X_t\)
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>MBG géométrique : \(A = \mu X_t\), \(B = \sigma X_t\), \(\partial f/\partial t = 0\). Formule d'Itô :</p>
+              \[ dY_t = \left(A\,f'(X_t) + \frac{1}{2}B^2 f''(X_t)\right)dt + B\,f'(X_t)\,dW_t \]
+
+              <p><strong>(a)</strong> \(Y_t = X_t^2\) : \(f'= 2x\), \(f''= 2\).</p>
+              \[ dY_t = \left(A \cdot 2X_t + \frac{1}{2}B^2 \cdot 2\right)dt + B \cdot 2X_t\,dW_t \]
+              \[ = \left(2\mu X_t^2 + \sigma^2 X_t^2\right)dt + 2\sigma X_t^2\,dW_t \]
+              <div class="result-box">\[ dY_t = (2\mu+\sigma^2)\,Y_t\,dt + 2\sigma\,Y_t\,dW_t \quad\Rightarrow\quad \text{MBG géométrique}\,(2\mu+\sigma^2,\;2\sigma) \]</div>
+
+              <p><strong>(b)</strong> \(Y_t = \ln X_t\) : \(f'= 1/x\), \(f''= -1/x^2\).</p>
+              \[ dY_t = \left(A \cdot \frac{1}{X_t} + \frac{1}{2}B^2 \cdot \frac{-1}{X_t^2}\right)dt + B \cdot \frac{1}{X_t}\,dW_t \]
+              \[ = \left(\mu - \frac{\sigma^2}{2}\right)dt + \sigma\,dW_t \]
+              <div class="result-box">\[ dY_t = \left(\mu - \frac{\sigma^2}{2}\right)dt + \sigma\,dW_t \quad\Rightarrow\quad \text{MBG, drift}\;\mu-\tfrac{\sigma^2}{2},\;\text{vol}\;\sigma \]</div>
+
+              <p><strong>(c)</strong> \(Y_t = 1/X_t\) : \(f'= -1/x^2\), \(f''= 2/x^3\).</p>
+              \[ dY_t = \left(A \cdot \frac{-1}{X_t^2} + \frac{1}{2}B^2 \cdot \frac{2}{X_t^3}\right)dt + B \cdot \frac{-1}{X_t^2}\,dW_t \]
+              \[ = \left(-\frac{\mu}{X_t} + \frac{\sigma^2}{X_t}\right)dt - \frac{\sigma}{X_t}\,dW_t \]
+              <div class="result-box">\[ dY_t = (\sigma^2-\mu)\,Y_t\,dt - \sigma\,Y_t\,dW_t \quad\Rightarrow\quad \text{MBG géométrique}\,(\sigma^2-\mu,\;\sigma) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C2-2 -->
+    <div class="exercise" id="exC2-2">
+      <div class="exercise-header" onclick="toggleEx('exC2-2')">
+        <div class="ex-number">2</div>
+        <div class="ex-meta">
+          <h3>Itô avec dépendance en \(t\) <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">\(f\) dépend de \(t\) et de \(X_t\)</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit \(X_t\) un MBG géométrique : \(dX_t = \mu X_t\,dt + \sigma X_t\,dW_t\). Calculer \(dY_t\) pour :
+              <br>(a) \(Y_t = X_t e^{-rt}\) (contrat actualisé)
+              <br>(b) \(Y_t = X_t^n\) (puissance quelconque)
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> \(Y_t = X_t e^{-rt}\), \(f(t,x) = xe^{-rt}\), \(A = \mu X_t\), \(B = \sigma X_t\).</p>
+              <p>Dérivées : \(\dfrac{\partial f}{\partial t} = -rX_t e^{-rt}\), \(\dfrac{\partial f}{\partial X_t} = e^{-rt}\), \(\dfrac{\partial^2 f}{\partial X_t^2} = 0\).</p>
+              \[ dY_t = \left(-rX_t e^{-rt} + A \cdot e^{-rt} + 0\right)dt + B \cdot e^{-rt}\,dW_t \]
+              \[ = (-r+\mu)\underbrace{X_t e^{-rt}}_{=\,Y_t}\,dt + \sigma\underbrace{X_t e^{-rt}}_{=\,Y_t}\,dW_t \]
+              <div class="result-box">\[ dY_t = (\mu-r)\,Y_t\,dt + \sigma\,Y_t\,dW_t \quad\Rightarrow\quad \text{MBG géométrique}\,(\mu-r,\;\sigma) \]</div>
+
+              <p><strong>(b)</strong> \(Y_t = X_t^n\), \(A = \mu X_t\), \(B = \sigma X_t\). Dérivées : \(f'= nx^{n-1}\), \(f''= n(n-1)x^{n-2}\).</p>
+              \[ dY_t = \left(A \cdot nX_t^{n-1} + \frac{1}{2}B^2 \cdot n(n-1)X_t^{n-2}\right)dt + B \cdot nX_t^{n-1}\,dW_t \]
+              \[ = \left(n\mu X_t^n + \frac{n(n-1)}{2}\sigma^2 X_t^n\right)dt + n\sigma X_t^n\,dW_t \]
+              <div class="result-box">\[ dY_t = \left(n\mu + \frac{n(n-1)}{2}\sigma^2\right)Y_t\,dt + n\sigma\,Y_t\,dW_t \quad\Rightarrow\quad \text{MBG géométrique}\left(n\mu+\tfrac{n(n-1)}{2}\sigma^2,\;n\sigma\right) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C2-3 -->
+    <div class="exercise" id="exC2-3">
+      <div class="exercise-header" onclick="toggleEx('exC2-3')">
+        <div class="ex-number">3</div>
+        <div class="ex-meta">
+          <h3>Contrat forward — Itô complet <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">Exercice-type partiel : dériver dF_t puis identifier ln F_t</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit \(S_t\) un MBG géométrique (\(\mu, \sigma\)) et \(F_t = S_t e^{r(T-t)}\) la valeur forward.
+              <br>(a) Calculer \(dF_t\) et identifier le processus.
+              <br>(b) Montrer que \(\ln F_t\) suit un MBG de paramètres \((\mu - r - \sigma^2/2, \sigma)\).
+              <br>(c) Donner la loi de \(\ln F_t\) à une date \(t\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> \(F_t = f(t, S_t) = S_t e^{r(T-t)}\), \(A = \mu S_t\), \(B = \sigma S_t\). Dérivées :</p>
+              \[ \frac{\partial f}{\partial t} = -rS_t e^{r(T-t)}, \quad \frac{\partial f}{\partial S_t} = e^{r(T-t)}, \quad \frac{\partial^2 f}{\partial S_t^2} = 0 \]
+              \[ dF_t = \left(-rS_t e^{r(T-t)} + A \cdot e^{r(T-t)} + 0\right)dt + B \cdot e^{r(T-t)}\,dW_t \]
+              \[ = (-r+\mu)\underbrace{S_t e^{r(T-t)}}_{=\,F_t}\,dt + \sigma\underbrace{S_t e^{r(T-t)}}_{=\,F_t}\,dW_t \]
+              <div class="result-box">\[ dF_t = (\mu-r)\,F_t\,dt + \sigma\,F_t\,dW_t \quad\Rightarrow\quad \text{MBG géométrique}\,(\mu-r,\;\sigma) \]</div>
+
+              <p><strong>(b)</strong> On pose \(g(x) = \ln x\), \(A' = (\mu-r)F_t\), \(B' = \sigma F_t\). Dérivées : \(g'= 1/x\), \(g''= -1/x^2\).</p>
+              \[ d(\ln F_t) = \left(A' \cdot \frac{1}{F_t} + \frac{1}{2}B'^2 \cdot \frac{-1}{F_t^2}\right)dt + B' \cdot \frac{1}{F_t}\,dW_t \]
+              \[ = \left((\mu-r) - \frac{\sigma^2}{2}\right)dt + \sigma\,dW_t \]
+              <div class="result-box">\[ d(\ln F_t) = \left(\mu-r-\frac{\sigma^2}{2}\right)dt + \sigma\,dW_t \quad\Rightarrow\quad \text{MBG, drift}\;\mu-r-\tfrac{\sigma^2}{2},\;\text{vol}\;\sigma \]</div>
+
+              <p><strong>(c)</strong></p>
+              <div class="result-box">\[ \ln F_t \sim \mathcal{N}\!\left(\ln F_0 + \left(\mu - r - \frac{\sigma^2}{2}\right)t\;;\; \sigma\sqrt{t}\right) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C2-4 -->
+    <div class="exercise" id="exC2-4">
+      <div class="exercise-header" onclick="toggleEx('exC2-4')">
+        <div class="ex-number">4</div>
+        <div class="ex-meta">
+          <h3>Processus \(D_t = e^{r(T-t)}/S_t\) — type partiel 2020 <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">Itô complet avec 3 dérivées non nulles</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Soit \(S_t\) un MBG géométrique (\(\mu = 0{,}12, \sigma = 0{,}20\)) et \(r = 0{,}04\).
+              On pose \(D_t = e^{r(T-t)}/S_t\).
+              <br>(a) Calculer les 3 dérivées partielles de \(f(t, S_t) = e^{r(T-t)}/S_t\).
+              <br>(b) En déduire \(dD_t\) et identifier le processus.
+              <br>(c) Donner la loi de \(\ln D_t\) à la date \(t\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> \(D_t = f(t, S_t) = e^{r(T-t)}/S_t\), \(A = \mu S_t\), \(B = \sigma S_t\). Dérivées :</p>
+              \[ \frac{\partial f}{\partial t} = -rD_t, \quad \frac{\partial f}{\partial S_t} = -\frac{D_t}{S_t}, \quad \frac{\partial^2 f}{\partial S_t^2} = \frac{2D_t}{S_t^2} \]
+
+              <p><strong>(b)</strong> Lemme d'Itô :</p>
+              \[ dD_t = \left(-rD_t + A \cdot \frac{-D_t}{S_t} + \frac{1}{2}B^2 \cdot \frac{2D_t}{S_t^2}\right)dt + B \cdot \frac{-D_t}{S_t}\,dW_t \]
+              \[ = \left(-rD_t - \mu D_t + \sigma^2 D_t\right)dt - \sigma D_t\,dW_t \]
+              <div class="result-box">\[ dD_t = (\sigma^2-r-\mu)\,D_t\,dt - \sigma\,D_t\,dW_t = -0{,}12\,D_t\,dt - 0{,}20\,D_t\,dW_t \quad\Rightarrow\quad \text{MBG géométrique}\,(-0{,}12,\;0{,}20) \]</div>
+
+              <p><strong>(c)</strong> On pose \(A' = (\sigma^2-r-\mu)D_t\), \(B' = -\sigma D_t\), \(g(x) = \ln x\).</p>
+              \[ d(\ln D_t) = \left(A' \cdot \frac{1}{D_t} + \frac{1}{2}B'^2 \cdot \frac{-1}{D_t^2}\right)dt + B' \cdot \frac{1}{D_t}\,dW_t \]
+              \[ = \left(\sigma^2-r-\mu - \frac{\sigma^2}{2}\right)dt - \sigma\,dW_t = \left(\frac{\sigma^2}{2}-r-\mu\right)dt - \sigma\,dW_t \]
+              <div class="result-box">\[ \ln D_t \sim \mathcal{N}\!\left(\ln D_0 - 0{,}14\,t\;;\; 0{,}20\sqrt{t}\right) \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end ch2 -->
+
+
+  <!-- CHAPTER 3 -->
+  <div id="ch3" class="chapter-panel">
+    <div class="chapter-intro">
+      <h3>Chapitre 3 — EDP de Black-Scholes</h3>
+      <p>Équation aux dérivées partielles de Black-Scholes, évaluation risque-neutre, formules call/put européens, dividendes, volatilité implicite.</p>
+      <div class="key-concepts">
+        <span class="concept-chip">\(rf = \dfrac{\partial f}{\partial t} + rS_t\dfrac{\partial f}{\partial S_t} + \dfrac{1}{2}\sigma^2 S_t^2\dfrac{\partial^2 f}{\partial S_t^2}\)</span>
+        <span class="concept-chip">Call \(c = S_t N(d_1) - Ke^{-r(T-t)}N(d_2)\)</span>
+        <span class="concept-chip">Put \(p = Ke^{-r(T-t)}N(-d_2) - S_t N(-d_1)\)</span>
+        <span class="concept-chip">Parité \(c - p = S_0 - Ke^{-rT}\)</span>
+        <span class="concept-chip">Dividendes : \(S_0' = S_0 - VP(\text{div})\)</span>
+        <span class="concept-chip">Volatilité implicite</span>
+      </div>
+    </div>
+
+    <!-- Ex C3-1 -->
+    <div class="exercise" id="exC3-1">
+      <div class="exercise-header" onclick="toggleEx('exC3-1')">
+        <div class="ex-number">1</div>
+        <div class="ex-meta">
+          <h3>Call européen — formule de Black-Scholes <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">Application directe de la formule B-S</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Calculer la valeur d'un call européen avec les données suivantes :
+              \(S_0 = 42\), \(K = 40\), \(T = 6\) mois, \(r = 5\%\), \(\sigma = 20\%\). L'action ne verse pas de dividendes.</div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>\(T = 0{,}5\) an, \(\sigma\sqrt{T} = 0{,}20\sqrt{0{,}5} = 0{,}1414\).</p>
+              <div class="step">
+                <div class="step-label">d₁ et d₂</div>
+                \[ d_1 = \frac{\ln(42/40) + (0{,}05 + 0{,}02) \times 0{,}5}{0{,}1414} = \frac{0{,}0488 + 0{,}035}{0{,}1414} = \frac{0{,}0838}{0{,}1414} \approx 0{,}5926 \]
+                <div class="result-box">\[ d_1 \approx 0{,}5926, \quad d_2 \approx 0{,}4512 \]</div>
+              </div>
+              <div class="step">
+                <div class="step-label">Valeurs N</div>
+                \( N(0{,}5926) \approx 0{,}7232 \),&nbsp; \( N(0{,}4512) \approx 0{,}6740 \)
+              </div>
+              <div class="step">
+                <div class="step-label">Formule call</div>
+                \[ c_0 = 42 \times 0{,}7232 - 40 \times e^{-0{,}025} \times 0{,}6740 = 30{,}37 - 40 \times 0{,}9753 \times 0{,}6740 \]
+                <div class="result-box">\[ c_0 = 30{,}37 - 26{,}29 \approx 4{,}08 \]</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-2 -->
+    <div class="exercise" id="exC3-2">
+      <div class="exercise-header" onclick="toggleEx('exC3-2')">
+        <div class="ex-number">2</div>
+        <div class="ex-meta">
+          <h3>Put européen — parité call/put <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Formule put + relation de parité</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Reprenons les données de l'exercice 1 : \(S_0 = 42\), \(K = 40\), \(T = 0{,}5\), \(r = 5\%\), \(\sigma = 20\%\).
+              <br>(a) Calculer directement la valeur du put européen.
+              <br>(b) Vérifier via la parité call-put : \(c - p = S_0 - Ke^{-rT}\).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>D'après l'ex.1 : \(d_1 \approx 0{,}5926\), \(d_2 \approx 0{,}4512\).</p>
+              <p>\(N(-d_1) = 1 - 0{,}7232 = 0{,}2768\),&nbsp; \(N(-d_2) = 1 - 0{,}6740 = 0{,}3260\).</p>
+              <p><strong>(a)</strong></p>
+              \[ p_0 = 40 \times e^{-0{,}025} \times 0{,}3260 - 42 \times 0{,}2768 = 40 \times 0{,}9753 \times 0{,}3260 - 42 \times 0{,}2768 \]
+              <div class="result-box">\[ p_0 = 12{,}72 - 11{,}63 \approx 1{,}09 \]</div>
+              <div class="result-box">\[ p_0 \approx \mathbf{1{,}09} \]</div>
+              <p><strong>(b) Vérification parité :</strong></p>
+              \[ c - p = 4{,}08 - 1{,}09 = 2{,}99 \]
+              \[ S_0 - Ke^{-rT} = 42 - 40 \times e^{-0{,}025} = 42 - 39{,}01 = 2{,}99 \]
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-4 -->
+    <div class="exercise" id="exC3-3-edp">
+      <div class="exercise-header" onclick="toggleEx('exC3-3-edp')">
+        <div class="ex-number">3</div>
+        <div class="ex-meta">
+          <h3>Vérification de l'EDP de Black-Scholes <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">Montrer qu'une fonction satisfait l'EDP — méthode des 5 étapes</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Montrer que \(f(t, S_t) = S_t^2 e^{(r + \sigma^2)(T-t)}\) satisfait l'EDP de Black-Scholes :
+              \[ rf = \frac{\partial f}{\partial t} + rS_t\frac{\partial f}{\partial S_t} + \frac{1}{2}\sigma^2 S_t^2 \frac{\partial^2 f}{\partial S_t^2} \]
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <div class="step">
+                <div class="step-label">Étape 1 — Dérivées</div>
+                \[ \frac{\partial f}{\partial t} = -(r+\sigma^2)S_t^2 e^{(r+\sigma^2)(T-t)} = -(r+\sigma^2)f \]
+                \[ \frac{\partial f}{\partial S_t} = 2S_t e^{(r+\sigma^2)(T-t)} = 2f/S_t \]
+                \[ \frac{\partial^2 f}{\partial S_t^2} = 2e^{(r+\sigma^2)(T-t)} = 2f/S_t^2 \]
+              </div>
+              <div class="step">
+                <div class="step-label">Étape 2 — Terme de droite</div>
+                \[ -(r+\sigma^2)f + rS_t \cdot \frac{2f}{S_t} + \frac{1}{2}\sigma^2 S_t^2 \cdot \frac{2f}{S_t^2} \]
+                <div class="result-box">\[ -(r+\sigma^2)f + 2rf + \sigma^2 f = (-r - \sigma^2 + 2r + \sigma^2)f = rf \quad \checkmark \]</div>
+              </div>
+              <div class="result-box">Terme de gauche \(= rf =\) Terme de droite. ✓ <strong>L'EDP est vérifiée.</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-4 -->
+    <div class="exercise" id="exC3-4-new">
+      <div class="exercise-header" onclick="toggleEx('exC3-4-new')">
+        <div class="ex-number">4</div>
+        <div class="ex-meta">
+          <h3>Produits dérivés — vérification EDP <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">\(D_t = \exp(S_t)\) et \(D_t = S_t^n\) — sont-ce des produits viables ?</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Dans le cadre du modèle de Black-Scholes, est-il possible de proposer sur le marché un produit dérivé dont la valeur à tout instant \(t\) serait :
+              <br>1. \(D_t = \exp(S_t)\) ?
+              <br>2. \(D_t = S_t^n\) ? (où \(n=1\) ou \(n = -2r/\sigma^2\))
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>On vérifie si chaque fonction satisfait l'EDP de B-S : \(rf = \dfrac{\partial f}{\partial t} + rS_t\dfrac{\partial f}{\partial S_t} + \dfrac{1}{2}\sigma^2 S_t^2\dfrac{\partial^2 f}{\partial S_t^2}\).</p>
+
+              <p><strong>1. \(f = e^{S_t}\) :</strong></p>
+              \[ \frac{\partial f}{\partial t} = 0,\quad \frac{\partial f}{\partial S_t} = e^{S_t},\quad \frac{\partial^2 f}{\partial S_t^2} = e^{S_t} \]
+              <p>Terme de droite : \(0 + rS_t e^{S_t} + \frac{1}{2}\sigma^2 S_t^2 e^{S_t} = (rS_t + \frac{\sigma^2}{2}S_t^2)e^{S_t}\).</p>
+              <p>Terme de gauche : \(r e^{S_t}\).</p>
+              <div class="result-box">\(re^{S_t} \ne (rS_t + \frac{\sigma^2}{2}S_t^2)e^{S_t}\) en général. <strong>\(D_t = e^{S_t}\) ne satisfait pas l'EDP — ce n'est pas un produit dérivé viable.</strong></div>
+
+              <p><strong>2. \(f = S_t^n\) :</strong></p>
+              \[ \frac{\partial f}{\partial t} = 0,\quad \frac{\partial f}{\partial S_t} = nS_t^{n-1},\quad \frac{\partial^2 f}{\partial S_t^2} = n(n-1)S_t^{n-2} \]
+              <p>Terme de droite : \(rS_t \cdot nS_t^{n-1} + \frac{1}{2}\sigma^2 S_t^2 \cdot n(n-1)S_t^{n-2} = \left(rn + \frac{\sigma^2}{2}n(n-1)\right)S_t^n\).</p>
+              <p>Terme de gauche : \(rS_t^n\).</p>
+              <p>L'EDP est vérifiée si \(r = rn + \frac{\sigma^2}{2}n(n-1)\), soit \(\frac{\sigma^2}{2}n^2 + \left(r - \frac{\sigma^2}{2}\right)n - r = 0\).</p>
+              <p>Les solutions sont \(n=1\) (trivial : \(D_t = S_t\)) et \(n = -2r/\sigma^2\).</p>
+              <div class="result-box">\(D_t = S_t^n\) est un produit dérivé viable <strong>seulement pour \(n=1\) ou \(n = -2r/\sigma^2\)</strong>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-5 -->
+    <div class="exercise" id="exC3-5-new">
+      <div class="exercise-header" onclick="toggleEx('exC3-5-new')">
+        <div class="ex-number">5</div>
+        <div class="ex-meta">
+          <h3>Évaluation risque-neutre — contrat forward \(FC_t\) <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">\(FC_t = S_t - Ke^{-r(T-t)}\), vérifier l'EDP et parité call-put</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">La valeur à l'instant \(t\) d'un contrat forward de maturité \(T\) et strike \(K\) est \(FC_t = S_t - Ke^{-r(T-t)}\).
+              <br>(a) Montrer que cette valeur satisfait l'EDP de Black-Scholes.
+              <br>(b) En utilisant \(FC_t\), montrer que la relation de parité call-put \(c_t - p_t = FC_t\) est vérifiée.
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> \(f(t, S_t) = S_t - Ke^{-r(T-t)}\). Dérivées :</p>
+              \[ \frac{\partial f}{\partial t} = -rKe^{-r(T-t)},\quad \frac{\partial f}{\partial S_t} = 1,\quad \frac{\partial^2 f}{\partial S_t^2} = 0 \]
+              <p>Terme de droite de l'EDP :</p>
+              \[ -rKe^{-r(T-t)} + rS_t \cdot 1 + 0 = r(S_t - Ke^{-r(T-t)}) = rf \]
+              <div class="result-box">Terme de droite \(= rf\). L'EDP est vérifiée. ✓</div>
+
+              <p><strong>(b)</strong> Par évaluation risque-neutre :</p>
+              \[ c_t - p_t = e^{-r(T-t)}\mathbb{E}^Q[\max(S_T-K,0) - \max(K-S_T,0)] = e^{-r(T-t)}\mathbb{E}^Q[S_T - K] \]
+              \[ = e^{-r(T-t)}(S_t e^{r(T-t)} - K) = S_t - Ke^{-r(T-t)} = FC_t \]
+              <div class="result-box">\[ c_t - p_t = S_t - Ke^{-r(T-t)} = FC_t \quad \checkmark \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-6 -->
+    <div class="exercise" id="exC3-6-new">
+      <div class="exercise-header" onclick="toggleEx('exC3-6-new')">
+        <div class="ex-number">6</div>
+        <div class="ex-meta">
+          <h3>Put européen — calcul B-S <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">\(S_0=74\), \(K=67\), \(T=6\) mois, \(r=5\%\), \(\sigma=25\%\)</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Dans le modèle de Black-Scholes, calculer la valeur d'un put européen à 6 mois portant sur une action dont le cours actuel est de 74€, avec un prix d'exercice de 67€. Le taux sans risque est de 5% par an et la volatilité est de 25% par an.</div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>\(T=0{,}5\), \(\sigma\sqrt{T} = 0{,}25\sqrt{0{,}5} \approx 0{,}1768\).</p>
+              \[ d_1 = \frac{\ln(74/67) + (0{,}05 + 0{,}03125)\times0{,}5}{0{,}1768} = \frac{0{,}0990 + 0{,}04063}{0{,}1768} \approx \frac{0{,}1396}{0{,}1768} \approx 0{,}790 \]
+              \[ d_2 = 0{,}790 - 0{,}1768 \approx 0{,}613 \]
+              <p>\(N(-d_1) = 1 - N(0{,}790) \approx 1 - 0{,}7852 = 0{,}2148\)</p>
+              <p>\(N(-d_2) = 1 - N(0{,}613) \approx 1 - 0{,}7302 = 0{,}2698\)</p>
+              \[ p_0 = 67 e^{-0{,}025} \times 0{,}2698 - 74 \times 0{,}2148 \]
+              \[ = 67 \times 0{,}9753 \times 0{,}2698 - 74 \times 0{,}2148 \]
+              \[ = 17{,}63 - 15{,}90 \]
+              <div class="result-box">\[ p_0 \approx 1{,}70 \text{ €} \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-7 -->
+    <div class="exercise" id="exC3-7-new">
+      <div class="exercise-header" onclick="toggleEx('exC3-7-new')">
+        <div class="ex-number">7</div>
+        <div class="ex-meta">
+          <h3>Call avec dividendes <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">\(S_0=40\), \(K=40\), dividende 0,50€ à 2 et 5 mois</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">À six mois de l'échéance d'une option d'achat, le cours de l'action sous-jacente est 40€, le prix d'exercice 40€, le taux sans risque 9% et la volatilité historique annuelle 30%. On suppose que l'action paie un dividende dans 2 mois, et dans 5 mois, à chaque fois égal à 0,50€. Quelle est la valeur de cette option ?</div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p>On calcule \(S_0'\) = cours actuel moins la valeur actuelle des dividendes :</p>
+              \[ S_0' = 40 - 0{,}50\,e^{-0{,}09 \times 2/12} - 0{,}50\,e^{-0{,}09 \times 5/12} \]
+              \[ = 40 - 0{,}50 \times 0{,}9851 - 0{,}50 \times 0{,}9632 \]
+              \[ = 40 - 0{,}4926 - 0{,}4816 = 39{,}026 \]
+              <p>\(T = 0{,}5\), \(K=40\), \(r=9\%\), \(\sigma=30\%\), \(\sigma\sqrt{T} = 0{,}30\sqrt{0{,}5} \approx 0{,}2121\).</p>
+              \[ d_1 = \frac{\ln(39{,}026/40) + (0{,}09 + 0{,}045)\times0{,}5}{0{,}2121} = \frac{-0{,}0249 + 0{,}0675}{0{,}2121} \approx \frac{0{,}0426}{0{,}2121} \approx 0{,}2009 \]
+              \[ d_2 = 0{,}2009 - 0{,}2121 \approx -0{,}0112 \]
+              <p>\(N(0{,}2009) \approx 0{,}5797\), \(N(-0{,}0112) \approx 0{,}4955\).</p>
+              \[ c_0 = 39{,}026 \times 0{,}5797 - 40 \times e^{-0{,}045} \times 0{,}4955 \]
+              \[ = 22{,}63 - 40 \times 0{,}9560 \times 0{,}4955 = 22{,}63 - 18{,}95 \]
+              <div class="result-box">\[ c_0 \approx 3{,}67 \text{ €} \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-8 -->
+    <div class="exercise" id="exC3-8-new">
+      <div class="exercise-header" onclick="toggleEx('exC3-8-new')">
+        <div class="ex-number">8</div>
+        <div class="ex-meta">
+          <h3>Put — avec et sans dividendes <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">\(S_0=50\), \(K=50\), \(T=3\) mois, dividende 1,50€</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">On considère un put européen à 3 mois portant sur une action dont le cours actuel est de 50€, avec un prix d'exercice de 50€. Le taux sans risque est de 10% par an et la volatilité est de 30% par an.
+              <br>1. Calculer sa valeur si l'action ne verse pas de dividendes.
+              <br>2. Même question si l'action verse un dividende de 1,50€ dans deux mois.
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>1. Sans dividendes :</strong> \(T=0{,}25\), \(\sigma\sqrt{T} = 0{,}30\sqrt{0{,}25} = 0{,}15\).</p>
+              \[ d_1 = \frac{\ln(50/50) + (0{,}10 + 0{,}045)\times0{,}25}{0{,}15} = \frac{0 + 0{,}03625}{0{,}15} \approx 0{,}2417 \]
+              \[ d_2 = 0{,}2417 - 0{,}15 = 0{,}0917 \]
+              <p>\(N(-0{,}2417) \approx 0{,}4045\), \(N(-0{,}0917) \approx 0{,}4635\).</p>
+              \[ p_0 = 50\,e^{-0{,}025} \times 0{,}4635 - 50 \times 0{,}4045 = 50 \times 0{,}9753 \times 0{,}4635 - 20{,}22 \]
+              <div class="result-box">\[ p_0 \approx 22{,}59 - 20{,}22 \approx 2{,}37 \text{ €} \]</div>
+
+              <p><strong>2. Avec dividende 1,50€ dans 2 mois :</strong></p>
+              \[ S_0' = 50 - 1{,}50\,e^{-0{,}10 \times 2/12} = 50 - 1{,}50 \times 0{,}9835 \approx 48{,}525 \]
+              \[ d_1 = \frac{\ln(48{,}525/50) + (0{,}10+0{,}045)\times0{,}25}{0{,}15} = \frac{-0{,}0305 + 0{,}03625}{0{,}15} \approx 0{,}0383 \]
+              \[ d_2 = 0{,}0383 - 0{,}15 = -0{,}1117 \]
+              <p>\(N(-0{,}0383) \approx 0{,}4847\), \(N(0{,}1117) \approx 0{,}5445\).</p>
+              \[ p_0 = 50\,e^{-0{,}025} \times 0{,}5445 - 48{,}525 \times 0{,}4847 \]
+              <div class="result-box">\[ p_0 \approx 26{,}55 - 23{,}52 \approx 3{,}03 \text{ €} \]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-9 -->
+    <div class="exercise" id="exC3-9-new">
+      <div class="exercise-header" onclick="toggleEx('exC3-9-new')">
+        <div class="ex-number">9</div>
+        <div class="ex-meta">
+          <h3>Évaluation risque-neutre — titre \(D_t = \ln S_T\) <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">Formule explicite de \(D_t\) puis vérification EDP</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Une institution annonce la création d'un titre qui verserait à l'échéance \(T\) un montant égal à \(\ln(S_T)\), où \(S_T\) est la valeur de l'action à la date \(T\). L'action ne verse pas de dividendes, d'espérance de rentabilité \(\mu\) et de volatilité \(\sigma\).
+              <br>1. Montrer à l'aide de l'évaluation risque-neutre que ce titre a valeur à l'instant \(t\) :
+              \[ D_t = e^{-r(T-t)}\left[\ln(S_t) + \left(r - \frac{\sigma^2}{2}\right)(T-t)\right] \]
+              <br>2. Montrer que cette valeur satisfait l'EDP de Black-Scholes.
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>1. Évaluation risque-neutre</strong> (remplacer \(\mu\) par \(r\)) :</p>
+              \[ \ln S_T = \ln S_t + \left(r - \frac{\sigma^2}{2}\right)(T-t) + \sigma(W_T - W_t) \]
+              <p>Sous \(\mathbb{Q}\), \(W_T - W_t \sim \mathcal{N}(0, \sqrt{T-t})\), donc \(\mathbb{E}^\mathbb{Q}[\sigma(W_T-W_t)] = 0\).</p>
+              \[ \mathbb{E}^\mathbb{Q}[\ln S_T] = \ln S_t + \left(r - \frac{\sigma^2}{2}\right)(T-t) \]
+              <div class="result-box">\[ D_t = e^{-r(T-t)}\mathbb{E}^\mathbb{Q}[\ln S_T] = e^{-r(T-t)}\left[\ln(S_t) + \left(r - \frac{\sigma^2}{2}\right)(T-t)\right] \]</div>
+
+              <p><strong>2. Vérification EDP.</strong> Posons \(\tau = T-t\) pour simplifier. Dérivées :</p>
+              \[ \frac{\partial D_t}{\partial t} = re^{-r\tau}\left[\ln S_t + \left(r-\frac{\sigma^2}{2}\right)\tau\right] - e^{-r\tau}\left(r-\frac{\sigma^2}{2}\right) = rD_t - e^{-r\tau}\left(r-\frac{\sigma^2}{2}\right) \]
+              \[ \frac{\partial D_t}{\partial S_t} = \frac{e^{-r\tau}}{S_t},\quad \frac{\partial^2 D_t}{\partial S_t^2} = -\frac{e^{-r\tau}}{S_t^2} \]
+              <p>Terme de droite de l'EDP :</p>
+              \[ rD_t - e^{-r\tau}\left(r-\frac{\sigma^2}{2}\right) + rS_t \cdot \frac{e^{-r\tau}}{S_t} + \frac{1}{2}\sigma^2 S_t^2 \cdot \frac{-e^{-r\tau}}{S_t^2} \]
+              \[ = rD_t + e^{-r\tau}\left[-r+\frac{\sigma^2}{2} + r - \frac{\sigma^2}{2}\right] = rD_t \]
+              <div class="result-box">Terme de droite \(= rD_t\) = terme de gauche. ✓ <strong>L'EDP est vérifiée.</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+  </div><!-- end ch3 -->
+
+
+  <!-- CHAPTER 4 -->
+  <div id="ch4" class="chapter-panel">
+    <div class="chapter-intro">
+      <h3>Chapitre 4 — Lettres grecques</h3>
+      <p>Sensibilités d'un portefeuille d'options : delta, gamma, vega, thêta. Neutralité de portefeuille et stratégies de couverture.</p>
+      <div class="key-concepts">
+        <span class="concept-chip">\(\Delta_{\text{call}} = N(d_1)\), \(\Delta_{\text{put}} = N(d_1)-1\)</span>
+        <span class="concept-chip">\(\Gamma = N'(d_1)/(S\sigma\sqrt{T}) \ge 0\)</span>
+        <span class="concept-chip">\(\mathcal{V} = S\sqrt{T}N'(d_1) \ge 0\)</span>
+        <span class="concept-chip">\(\Theta + Sr\Delta + \frac{1}{2}\sigma^2 S^2\Gamma = r\Pi\)</span>
+        <span class="concept-chip">Positions nues / couvertes / seuil</span>
+      </div>
+    </div>
+
+    <!-- Ex C3-3 -->
+    <div class="exercise" id="exC4-1">
+      <div class="exercise-header" onclick="toggleEx('exC4-1')">
+        <div class="ex-number">1</div>
+        <div class="ex-meta">
+          <h3>Neutralité delta-gamma-vega — gestion du portefeuille <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">Résolution de systèmes d'équations sur les grecs</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Un portefeuille a \(\Delta = 0\), \(\Gamma = -1500\), \(\mathcal{V} = -3000\). On dispose de :
+              Option A : \(\Delta_A = 0{,}6\), \(\Gamma_A = 1{,}8\), \(\mathcal{V}_A = 1{,}5\).
+              Option B : \(\Delta_B = 1{,}2\), \(\Gamma_B = 0{,}6\), \(\mathcal{V}_B = 2{,}0\).
+              <br>(a) Rendre le portefeuille gamma-neutre tout en maintenant delta-neutre (avec option A et sous-jacent).
+              <br>(b) Rendre le portefeuille gamma-neutre, delta-neutre et vega-neutre (avec options A, B et sous-jacent).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> Portefeuille \(\Pi + a\cdot A + b\cdot S\) :</p>
+              \[ \begin{cases} -1500 + 1{,}8a = 0 \\ 0 + 0{,}6a + b = 0 \end{cases} \]
+              <div class="result-box">\[ a = \frac{1500}{1{,}8} \approx 833{,}3,\quad b = -0{,}6 \times 833{,}3 = -500 \]</div>
+              <div class="result-box">Acheter <strong>833 options A</strong> et vendre <strong>500 actions</strong>.</div>
+              <p><strong>(b)</strong> Portefeuille \(\Pi + a\cdot A + b\cdot B + c\cdot S\) :</p>
+              \[ \begin{cases} (1)\; -3000 + 1{,}5a + 2{,}0b = 0 \\ (2)\; -1500 + 1{,}8a + 0{,}6b = 0 \\ (3)\; 0{,}6a + 1{,}2b + c = 0 \end{cases} \]
+              De (1) : \(a = (3000 - 2b)/1{,}5 = 2000 - 4b/3\). Substitution dans (2) :
+              \[ -1500 + 1{,}8(2000 - 4b/3) + 0{,}6b = 0 \Rightarrow -1500 + 3600 - 2{,}4b + 0{,}6b = 0 \Rightarrow 1{,}8b = 2100 \]
+              <div class="result-box">\[ b \approx 1166{,}7,\quad a \approx 444{,}4,\quad c \approx -1666{,}7 \]</div>
+              <div class="result-box">Acheter <strong>~444 options A</strong>, acheter <strong>~1167 options B</strong>, vendre <strong>~1667 actions</strong>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-5 -->
+    <div class="exercise" id="exC4-2">
+      <div class="exercise-header" onclick="toggleEx('exC4-2')">
+        <div class="ex-number">2</div>
+        <div class="ex-meta">
+          <h3>Delta — calcul et interprétation <span class="diff-badge diff-easy">Facile</span></h3>
+          <div class="ex-info">\(\Delta_{\text{call}} = N(d_1)\), couverture delta-neutre</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Un call européen a été valorisé avec \(S_0 = 20\), \(K = 150\) (en centimes), \(r = 10\%\), \(\sigma = 25\%\), \(T = 6\) mois (sans dividendes). On obtient \(d_1 \approx 0{,}522\).
+              <br>(a) Calculer \(\Delta_{\text{call}}\). Peut-il être négatif ?
+              <br>(b) Un investisseur possède 25 000 calls sur cette action. Combien d'actions doit-il détenir pour maintenir un portefeuille delta-neutre ?
+              <br>(c) Calculer \(\Delta_{\text{put}}\). Peut-il être négatif ?
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> \(\Delta_{\text{call}} = N(d_1) = N(0{,}522) \approx 0{,}699\).</p>
+              <p>Le delta d'un call est toujours dans \([0,1]\), donc jamais négatif.</p>
+              <div class="result-box">\(\Delta_{\text{call}} \approx 0{,}699\) — pour une hausse de 1€ du sous-jacent, le call gagne ≈ 0,70€.</div>
+              <p><strong>(b)</strong> Pour delta-neutralité : \(\Delta_\Pi = n_{\text{call}} \cdot \Delta_{\text{call}} + n_{\text{actions}} = 0\)</p>
+              \[ n_{\text{actions}} = -25000 \times 0{,}699 \approx -17\,475 \text{ actions} \]
+              <div class="result-box">Vendre <strong>17 475 actions</strong> (position courte) pour être delta-neutre.</div>
+              <p><strong>(c)</strong> \(\Delta_{\text{put}} = N(d_1) - 1 = 0{,}699 - 1 = -0{,}301\).</p>
+              <div class="result-box">\(\Delta_{\text{put}} \approx -0{,}301\) — oui, le delta d'un put est toujours négatif (ou nul).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-6 -->
+    <div class="exercise" id="exC4-3">
+      <div class="exercise-header" onclick="toggleEx('exC4-3')">
+        <div class="ex-number">3</div>
+        <div class="ex-meta">
+          <h3>Thêta — interprétation et calcul <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">\(\Theta < 0\) en général, formule explicite, conversion jours</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Avec les mêmes données : \(S_0 = 20\), \(K = 150\), \(r = 10\%\), \(\sigma = 25\%\), \(T = 6\) mois, \(d_1 = 0{,}522\), \(d_2 = d_1 - \sigma\sqrt{T}\).
+              <br>(a) Que signifie le fait que le thêta d'une position en option est généralement négatif ?
+              <br>(b) En considérant l'exemple initial, montrer que le thêta du call vaut environ \(-4{,}31\) (en années). Que vaut-il en jours calendaires ?
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> Un thêta négatif signifie que l'option <strong>perd de la valeur</strong> à mesure que le temps passe (toutes choses égales par ailleurs). L'option diminue lorsque l'on se rapproche de l'échéance.</p>
+              <p><strong>(b)</strong> Formule :</p>
+              \[ \Theta(\text{call}) = -\frac{S_0\,N'(d_1)\,\sigma}{2\sqrt{T}} - rKe^{-rT}N(d_2) \]
+              <p>Avec \(N'(d_1) = \dfrac{1}{\sqrt{2\pi}}e^{-0{,}522^2/2} \approx 0{,}3502\), \(\sqrt{T} = \sqrt{0{,}5} \approx 0{,}7071\) :</p>
+              \[ \Theta = -\frac{20 \times 0{,}3502 \times 0{,}25}{2 \times 0{,}7071} - 0{,}10 \times 150 \times e^{-0{,}05} \times N(d_2) \approx -4{,}31 \text{ par an} \]
+              <div class="result-box">En jours calendaires : \(\Theta = -4{,}31 / 365 \approx -0{,}0118\) par jour — le call perd environ 1,2 centime par jour.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-7 -->
+    <div class="exercise" id="exC4-4">
+      <div class="exercise-header" onclick="toggleEx('exC4-4')">
+        <div class="ex-number">4</div>
+        <div class="ex-meta">
+          <h3>Gamma — propriétés et neutralité <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">\(\Gamma \ge 0\) toujours, variation du delta, rééquilibrage</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">
+              (a) Que représentent delta et gamma ? Souhaite-t-on qu'ils soient faibles ou élevés ?<br>
+              (b) Le delta des options aurait-il pu être négatif ? Et leur gamma ?<br>
+              (c) Considérons un portefeuille delta-neutre de gamma égal à \(-5000\). Si le cours de l'actif sous-jacent subit une variation de moins de 10 euros (à la hausse ou à la baisse), peut-on estimer la variation \(\Delta\Pi\) du portefeuille sur cet intervalle de temps ?
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> <strong>Delta</strong> \(\Delta = \partial c/\partial S\) : sensibilité de la valeur de l'option au cours du sous-jacent. Un portefeuille <em>delta-neutre</em> est immunisé contre les petits mouvements de \(S\). On souhaite \(\Delta = 0\).</p>
+              <p><strong>Gamma</strong> \(\Gamma = \partial^2 c/\partial S^2\) : vitesse de variation du delta. Un gamma faible (en valeur absolue) signifie qu'il n'est pas nécessaire de rééquilibrer fréquemment. On souhaite \(\Gamma \approx 0\).</p>
+              <p><strong>(b)</strong> <strong>Delta :</strong> Oui, le delta d'un <em>put</em> peut être négatif : \(\Delta_{\text{put}} = N(d_1) - 1 \le 0\).</p>
+              <p><strong>Gamma :</strong> Non, le gamma est <strong>toujours positif</strong> pour tout call ou put européen :</p>
+              \[ \Gamma = \frac{N'(d_1)}{S_0\,\sigma\sqrt{T}} > 0 \]
+              <p><strong>(c)</strong> Développement de Taylor à l'ordre 2 (portefeuille delta-neutre, \(\Delta = 0\)) :</p>
+              \[ \Delta\Pi = \Delta(\Delta S) + \frac{1}{2}\Gamma(\Delta S)^2 = 0 + \frac{1}{2} \times (-5000) \times (\Delta S)^2 \]
+              <div class="result-box">\[ \Delta\Pi = -\frac{5000}{2}(\Delta S)^2 = -2500(\Delta S)^2 \]
+              Si \(|\Delta S| \le 10\) : la perte maximale est \(-2500 \times 100 = -250\,000\) €.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-8 -->
+    <div class="exercise" id="exC4-5">
+      <div class="exercise-header" onclick="toggleEx('exC4-5')">
+        <div class="ex-number">5</div>
+        <div class="ex-meta">
+          <h3>Vega — calcul et neutralité vega-gamma-delta <span class="diff-badge diff-hard">Difficile</span></h3>
+          <div class="ex-info">\(\mathcal{V} = S_0\sqrt{T}N'(d_1)\), neutralité triple</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Un portefeuille a \(\Delta=0\), \(\Gamma=-3000\), \(\mathcal{V}=-5000\). On dispose de :
+              <br>Option P1 : \(\Delta_1=0{,}8\), \(\Gamma_1=2{,}5\), \(\mathcal{V}_1=2{,}1\).
+              <br>Option P2 : \(\Delta_2=1{,}4\), \(\Gamma_2=0{,}9\), \(\mathcal{V}_2=1{,}6\).
+              <br>(a) Que représente le vega ? Peut-il être négatif ?
+              <br>(b) Rendre le portefeuille gamma-neutre tout en maintenant delta-neutre (avec P1 et le sous-jacent).
+              <br>(c) Rendre le portefeuille vega-neutre, gamma-neutre et delta-neutre (avec P1, P2 et le sous-jacent).
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a)</strong> Le vega \(\mathcal{V} = \partial c/\partial\sigma\) mesure la sensibilité de l'option à la volatilité. Il est <strong>toujours positif</strong> pour un call ou put européen (\(\mathcal{V} = S_0\sqrt{T}N'(d_1) > 0\)). Le vega du portefeuille peut être négatif si on a vendu des options.</p>
+
+              <p><strong>(b)</strong> Portefeuille \(\Pi + a \cdot P1 + b \cdot S\) :</p>
+              \[ \begin{cases} \Gamma : & -3000 + 2{,}5a = 0 \\ \Delta : & 0{,}8a + b = 0 \end{cases} \]
+              <div class="result-box">\[ a = \frac{3000}{2{,}5} = 1200, \quad b = -0{,}8 \times 1200 = -960 \]
+              Acheter <strong>1200 options P1</strong> et vendre <strong>960 actions</strong>.</div>
+
+              <p><strong>(c)</strong> Portefeuille \(\Pi + a \cdot P1 + b \cdot P2 + c \cdot S\) :</p>
+              \[ \begin{cases} (1)\;\mathcal{V} : & -5000 + 2{,}1a + 1{,}6b = 0 \\ (2)\;\Gamma : & -3000 + 2{,}5a + 0{,}9b = 0 \\ (3)\;\Delta : & 0{,}8a + 1{,}4b + c = 0 \end{cases} \]
+              <p>De (1) : \(a = (5000 - 1{,}6b)/2{,}1\). Substitution dans (2) :</p>
+              \[ -3000 + 2{,}5 \times \frac{5000-1{,}6b}{2{,}1} + 0{,}9b = 0 \Rightarrow -3000 + \frac{12500-4b}{2{,}1} + 0{,}9b = 0 \]
+              \[ \Rightarrow b \approx 1344{,}8, \quad a \approx 1358{,}5, \quad c \approx -2954{,}5 \]
+              <div class="result-box">Acheter <strong>~1359 options P1</strong>, acheter <strong>~1345 options P2</strong>, vendre <strong>~2955 actions</strong>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ex C3-9 -->
+    <div class="exercise" id="exC4-6">
+      <div class="exercise-header" onclick="toggleEx('exC4-6')">
+        <div class="ex-number">6</div>
+        <div class="ex-meta">
+          <h3>Stratégies de couverture — positions nues, couvertes, seuil <span class="diff-badge diff-med">Moyen</span></h3>
+          <div class="ex-info">Trois approches : position nue, couverte, seuil de déclenchement</div>
+        </div>
+        <div class="toggle-icon">▼</div>
+      </div>
+      <div class="exercise-body">
+        <div class="qa-block">
+          <div class="question-block">
+            <div class="question-label">Question</div>
+            <div class="question-text">Une institution financière a vendu pour 300 000 € d'options d'achat européennes sur une action à 50 €, prix d'exercice 50 €, échéance 20 semaines, volatilité 20%, taux sans risque 5% par an, sans dividendes.
+              <br>(a) Décrire la stratégie de <strong>position nue</strong> et ses risques.
+              <br>(b) Décrire la stratégie de <strong>position couverte</strong> et ses risques.
+              <br>(c) Décrire la stratégie de <strong>seuil de déclenchement</strong>. Pourquoi est-elle difficile en pratique ?
+            </div>
+          </div>
+          <div class="answer-block">
+            <button class="answer-toggle" onclick="toggleAnswer(this)">Afficher la réponse</button>
+            <div class="answer-content">
+              <p><strong>(a) Position nue :</strong> L'institution ne fait rien — elle ne détient aucune action. Si \(S_T > 50\)€, elle doit acheter les actions au prix du marché pour livrer au prix d'exercice : perte potentiellement illimitée.</p>
+              <div class="result-box">Risque maximal si \(S_T \gg K\) : perte illimitée. Risque minimal si \(S_T < K\) : gain de la prime encaissée.</div>
+
+              <p><strong>(b) Position couverte :</strong> L'institution achète immédiatement les actions sous-jacentes (300 000 actions). Elle est protégée si \(S_T > K\) mais subit une perte si \(S_T\) chute.</p>
+              <div class="result-box">Protection contre la hausse, mais coût initial élevé et exposition à la baisse du sous-jacent.</div>
+
+              <p><strong>(c) Seuil de déclenchement :</strong> Ne rien faire tant que \(S_t < K\), acheter les actions dès que \(S_t \ge K\). Idée : acheter seulement si l'option risque d'être exercée.</p>
+              <p>Problème : si le cours dépasse \(K\) puis rechute, on a acheté les actions inutilement. Si le cours oscille autour de \(K\), on multiplie les achats/ventes coûteux.</p>
+              <div class="result-box">Stratégie <strong>difficile en pratique</strong> car elle entraîne des pertes importantes lorsque le cours de l'actif oscille autour du prix d'exercice.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+  </div><!-- end ch4 -->
+
+
+</div><!-- end exercours -->
+
+
+<!-- ══════════════════ TABLE LOI NORMALE ══════════════════ -->
+<div id="tablenormale" class="exam-section">
+  <div class="exam-title">
+    <span>FONCTION DE RÉPARTITION · \( Z \sim \mathcal{N}(0,1) \)</span>
+    Table de la loi normale centrée réduite
+  </div>
+
+  <div class="table-explainer">
+    <div class="table-explainer-visual">
+      <svg viewBox="0 0 200 90" width="160" height="72">
+        <defs>
+          <linearGradient id="areaGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#2d5986" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#2d5986" stop-opacity="0.6"/>
+          </linearGradient>
+        </defs>
+        <!-- Bell curve -->
+        <path d="M10,75 Q30,75 50,60 Q70,45 80,20 Q90,5 100,3 Q110,5 120,20 Q130,45 150,60 Q170,75 190,75" fill="none" stroke="#2d5986" stroke-width="2"/>
+        <!-- Shaded area up to u -->
+        <path d="M10,75 Q30,75 50,60 Q70,45 80,20 Q90,5 100,3 Q110,5 120,20 Q125,30 130,42 L130,75 Z" fill="url(#areaGrad)"/>
+        <!-- Vertical line at u -->
+        <line x1="130" y1="10" x2="130" y2="75" stroke="#b5441a" stroke-width="1.5" stroke-dasharray="3,2"/>
+        <!-- Labels -->
+        <text x="100" y="85" text-anchor="middle" font-size="9" fill="#1a1412" font-family="serif">0</text>
+        <text x="130" y="85" text-anchor="middle" font-size="9" fill="#b5441a" font-family="serif">u</text>
+        <text x="65" y="55" text-anchor="middle" font-size="9" fill="#2d5986" font-family="serif">F(u)</text>
+      </svg>
+    </div>
+    <div class="table-explainer-text">
+      <p>La table donne <strong>F(u) = P(Z ≤ u)</strong> pour u ≥ 0.</p>
+      <p>Pour u négatif : <strong>F(−u) = 1 − F(u)</strong></p>
+      <p class="table-examples">
+        Ex : F(1,37) = 0,9147 &nbsp;·&nbsp; F(−1,37) = 1 − 0,9147 = 0,0853
+      </p>
+      <div class="quick-vals">
+        <span class="qv">F(1,645) = <strong>0,95</strong></span>
+        <span class="qv">F(1,96) = <strong>0,975</strong></span>
+        <span class="qv">F(2,576) = <strong>0,995</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN TABLE -->
+  <div class="normal-table-wrap">
+    <table class="normal-table" id="normalTable">
+      <thead>
+        <tr>
+          <th class="row-header">u</th>
+          <th>0,00</th><th>0,01</th><th>0,02</th><th>0,03</th><th>0,04</th>
+          <th>0,05</th><th>0,06</th><th>0,07</th><th>0,08</th><th>0,09</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- LARGE VALUES TABLE -->
+  <div class="exam-title" style="margin-top:2.5rem; font-size:1.1rem;">
+    <span>VALEURS REMARQUABLES</span>
+    Table pour les grandes valeurs de u
+  </div>
+  <div class="normal-table-wrap">
+    <table class="normal-table">
+      <thead>
+        <tr>
+          <th class="row-header">u</th>
+          <th>3,0</th><th>3,1</th><th>3,2</th><th>3,3</th><th>3,4</th>
+          <th>3,5</th><th>3,6</th><th>3,7</th><th>3,8</th><th>3,9</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="row-header">F(u)</td>
+          <td>0,99865</td><td>0,99904</td><td>0,99931</td><td>0,99952</td><td>0,99966</td>
+          <td>0,99976</td><td>0,999841</td><td>0,999928</td><td>0,999968</td><td>0,999997</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- LOOKUP TOOL -->
+  <div class="lookup-box">
+    <div class="exam-title" style="font-size:1.1rem; margin-bottom:1rem;">
+      <span>OUTIL INTERACTIF</span>
+      Calculer F(u) ou trouver u à partir de F(u)
+    </div>
+    <div class="lookup-grid">
+      <div class="lookup-card">
+        <label class="lookup-label">Donner u → obtenir F(u)</label>
+        <div class="lookup-row">
+          <input type="number" id="inputU" placeholder="ex : 1.37" step="0.01" class="lookup-input">
+          <button class="lookup-btn" onclick="computeFu()">Calculer →</button>
+        </div>
+        <div class="lookup-result" id="resultFu"></div>
+      </div>
+      <div class="lookup-card">
+        <label class="lookup-label">Donner F(u) → trouver u (quantile)</label>
+        <div class="lookup-row">
+          <input type="number" id="inputP" placeholder="ex : 0.95" step="0.001" min="0" max="1" class="lookup-input">
+          <button class="lookup-btn" onclick="computeQuantile()">Calculer →</button>
+        </div>
+        <div class="lookup-result" id="resultQ"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end tablenormale -->
+
+
+</div><!-- end container -->
+
+<script>
+// Tabs
+function showExam(id) {
+  document.querySelectorAll('.exam-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  const subnav = document.getElementById('chapterSubnav');
+  subnav.classList.toggle('visible', id === 'exercours');
+}
+
+// ── LOI NORMALE : données exactes de la table ──
+const TABLE_DATA = [
+  [0.5000,0.5040,0.5080,0.5120,0.5160,0.5199,0.5239,0.5279,0.5319,0.5359],
+  [0.5398,0.5438,0.5478,0.5517,0.5557,0.5596,0.5636,0.5675,0.5714,0.5753],
+  [0.5793,0.5832,0.5871,0.5910,0.5948,0.5987,0.6026,0.6064,0.6103,0.6141],
+  [0.6179,0.6217,0.6255,0.6293,0.6331,0.6368,0.6406,0.6443,0.6480,0.6517],
+  [0.6554,0.6591,0.6628,0.6664,0.6700,0.6736,0.6772,0.6808,0.6844,0.6879],
+  [0.6915,0.6950,0.6985,0.7019,0.7054,0.7088,0.7123,0.7157,0.7190,0.7224],
+  [0.7257,0.7291,0.7324,0.7357,0.7389,0.7422,0.7454,0.7486,0.7517,0.7549],
+  [0.7580,0.7611,0.7642,0.7673,0.7704,0.7734,0.7764,0.7794,0.7823,0.7852],
+  [0.7881,0.7910,0.7939,0.7967,0.7995,0.8023,0.8051,0.8078,0.8106,0.8133],
+  [0.8159,0.8186,0.8212,0.8238,0.8264,0.8289,0.8315,0.8340,0.8365,0.8389],
+  [0.8413,0.8438,0.8461,0.8485,0.8508,0.8531,0.8554,0.8577,0.8599,0.8621],
+  [0.8643,0.8665,0.8686,0.8708,0.8729,0.8749,0.8770,0.8790,0.8810,0.8830],
+  [0.8849,0.8869,0.8888,0.8907,0.8925,0.8944,0.8962,0.8980,0.8997,0.9015],
+  [0.9032,0.9049,0.9066,0.9082,0.9099,0.9115,0.9131,0.9147,0.9162,0.9177],
+  [0.9192,0.9207,0.9222,0.9236,0.9251,0.9265,0.9279,0.9292,0.9306,0.9319],
+  [0.9332,0.9345,0.9357,0.9370,0.9382,0.9394,0.9406,0.9418,0.9429,0.9441],
+  [0.9452,0.9463,0.9474,0.9484,0.9495,0.9505,0.9515,0.9525,0.9535,0.9545],
+  [0.9554,0.9564,0.9573,0.9582,0.9591,0.9599,0.9608,0.9616,0.9625,0.9633],
+  [0.9641,0.9649,0.9656,0.9664,0.9671,0.9678,0.9686,0.9693,0.9699,0.9706],
+  [0.9713,0.9719,0.9726,0.9732,0.9738,0.9744,0.9750,0.9756,0.9761,0.9767],
+  [0.9772,0.9778,0.9783,0.9788,0.9793,0.9798,0.9803,0.9808,0.9812,0.9817],
+  [0.9821,0.9826,0.9830,0.9834,0.9838,0.9842,0.9846,0.9850,0.9854,0.9857],
+  [0.9861,0.9864,0.9868,0.9871,0.9875,0.9878,0.9881,0.9884,0.9887,0.9890],
+  [0.9893,0.9896,0.9898,0.9901,0.9904,0.9906,0.9909,0.9911,0.9913,0.9916],
+  [0.9918,0.9920,0.9922,0.9925,0.9927,0.9929,0.9931,0.9932,0.9934,0.9936],
+  [0.9938,0.9940,0.9941,0.9943,0.9945,0.9946,0.9948,0.9949,0.9951,0.9952],
+  [0.9953,0.9955,0.9956,0.9957,0.9959,0.9960,0.9961,0.9962,0.9963,0.9964],
+  [0.9965,0.9966,0.9967,0.9968,0.9969,0.9970,0.9971,0.9972,0.9973,0.9974],
+  [0.9974,0.9975,0.9976,0.9977,0.9977,0.9978,0.9979,0.9979,0.9980,0.9981],
+  [0.9981,0.9982,0.9982,0.9983,0.9984,0.9984,0.9985,0.9985,0.9986,0.9986],
+];
+
+// Generate table HTML
+function buildNormalTable() {
+  const tbody = document.getElementById('tableBody');
+  if (!tbody) return;
+  let html = '';
+  for (let i = 0; i < TABLE_DATA.length; i++) {
+    const u = (i / 10).toFixed(1);
+    html += `<tr><td class="row-header">${u}</td>`;
+    for (let j = 0; j < 10; j++) {
+      const val = TABLE_DATA[i][j].toFixed(4).replace('.', ',');
+      html += `<td data-row="${i}" data-col="${j}">${val}</td>`;
+    }
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+// Normal CDF approximation (Abramowitz & Stegun)
+function normalCDF(x) {
+  if (x < 0) return 1 - normalCDF(-x);
+  const t = 1 / (1 + 0.2316419 * x);
+  const poly = t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return 1 - (1/Math.sqrt(2*Math.PI)) * Math.exp(-0.5*x*x) * poly;
+}
+
+// Inverse normal CDF (rational approximation)
+function normalQuantile(p) {
+  if (p <= 0 || p >= 1) return NaN;
+  const a = [0, -3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02,
+              1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [0, -5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02,
+              6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00,
+              -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pLow = 0.02425, pHigh = 1 - pLow;
+  let q;
+  if (p < pLow) {
+    const x = Math.sqrt(-2*Math.log(p));
+    q = (((((c[0]*x+c[1])*x+c[2])*x+c[3])*x+c[4])*x+c[5]) / ((((d[0]*x+d[1])*x+d[2])*x+d[3])*x+1);
+  } else if (p <= pHigh) {
+    const x = p - 0.5, r = x*x;
+    q = x*(((((a[1]*r+a[2])*r+a[3])*r+a[4])*r+a[5])*r+a[6]) / (((((b[1]*r+b[2])*r+b[3])*r+b[4])*r+b[5])*r+1);
+  } else {
+    const x = Math.sqrt(-2*Math.log(1-p));
+    q = -(((((c[0]*x+c[1])*x+c[2])*x+c[3])*x+c[4])*x+c[5]) / ((((d[0]*x+d[1])*x+d[2])*x+d[3])*x+1);
+  }
+  return q;
+}
+
+function highlightCell(row, col) {
+  document.querySelectorAll('.normal-table td.highlight-hover').forEach(c => c.classList.remove('highlight-hover'));
+  const cell = document.querySelector(`#normalTable td[data-row="${row}"][data-col="${col}"]`);
+  if (cell) cell.classList.add('highlight-hover');
+}
+
+function computeFu() {
+  const raw = document.getElementById('inputU').value.replace(',', '.');
+  const u = parseFloat(raw);
+  const out = document.getElementById('resultFu');
+  if (isNaN(u)) { out.textContent = 'Entrer une valeur numérique.'; return; }
+
+  const sign = u < 0 ? -1 : 1;
+  const absU = Math.abs(u);
+  const fu = normalCDF(absU);
+  const result = u >= 0 ? fu : 1 - fu;
+
+  // Try to highlight in table
+  const row = Math.round(absU * 10);
+  const col = Math.round((absU - Math.floor(absU * 10) / 10) * 100);
+  highlightCell(row, col);
+
+  let txt = `F(${u.toFixed(2).replace('.',',')}) = ${result.toFixed(4).replace('.',',')}`;
+  if (u < 0) txt += `  [= 1 − F(${absU.toFixed(2).replace('.',',')}) = 1 − ${fu.toFixed(4).replace('.',',')}]`;
+  out.textContent = txt;
+}
+
+function computeQuantile() {
+  const raw = document.getElementById('inputP').value.replace(',', '.');
+  const p = parseFloat(raw);
+  const out = document.getElementById('resultQ');
+  if (isNaN(p) || p <= 0 || p >= 1) { out.textContent = 'Entrer une probabilité entre 0 et 1.'; return; }
+  const u = normalQuantile(p);
+  out.textContent = `u tel que F(u) = ${p.toFixed(4).replace('.',',')}  →  u ≈ ${u.toFixed(4).replace('.',',')}`;
+}
+
+// Enter key support
+document.addEventListener('DOMContentLoaded', () => {
+  buildNormalTable();
+  updateProgress();
+  document.getElementById('inputU')?.addEventListener('keydown', e => e.key === 'Enter' && computeFu());
+  document.getElementById('inputP')?.addEventListener('keydown', e => e.key === 'Enter' && computeQuantile());
+});
+
+// Toggle exercise
+function toggleEx(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+// Toggle answer
+function toggleAnswer(btn) {
+  const content = btn.nextElementSibling;
+  const isVisible = content.classList.contains('visible');
+  content.classList.toggle('visible');
+  btn.textContent = isVisible ? 'Afficher la réponse' : 'Masquer la réponse';
+  btn.classList.toggle('revealed', !isVisible);
+  // Re-render MathJax on newly revealed content
+  if (!isVisible && typeof MathJax !== 'undefined') {
+    MathJax.typesetPromise([content]).catch(err => console.log(err));
+  }
+  updateProgress();
+}
+
+// Chapter switch
+function showChapter(id) {
+  document.querySelectorAll('.chapter-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.chapter-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// Progress
+function updateProgress() {
+  ['2019', '2020'].forEach(year => {
+    const section = document.getElementById('exam' + year);
+    if (!section) return;
+    const total = section.querySelectorAll('.answer-content').length;
+    const revealed = section.querySelectorAll('.answer-content.visible').length;
+    const pct = total ? Math.round(revealed / total * 100) : 0;
+    const fill = document.getElementById('prog' + year);
+    const count = document.getElementById('count' + year);
+    if (fill) fill.style.width = pct + '%';
+    if (count) count.textContent = revealed + ' / ' + total;
+  });
+}
+</script>
+</body>
+</html>
